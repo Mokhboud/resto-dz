@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { parsePagination } from '../utils/pagination';
 import { AppDataSource } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 
@@ -50,8 +51,7 @@ export class FeedbackController {
    */
   async getFeedback(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const { page, limit } = parsePagination(req.query, { defaultLimit: 50 });
       const offset = (page - 1) * limit;
 
       const feedback = await AppDataSource.query(

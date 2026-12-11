@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, Queryable } from '../config/database';
 
 export class UserRepository {
   /**
@@ -63,8 +63,8 @@ export class UserRepository {
   /**
    * Assign role to user
    */
-  async assignRole(userId: string, roleName: string) {
-    await AppDataSource.query(
+  async assignRole(userId: string, roleName: string, db: Queryable = AppDataSource) {
+    await db.query(
       `INSERT INTO user_roles (user_id, role_id)
        SELECT $1, id FROM roles WHERE name = $2
        ON CONFLICT DO NOTHING`,

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { AppDataSource } from '../config/database';
+import { parsePagination } from '../utils/pagination';
+import { AppDataSource, queryRows } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 
 export class VerificationController {
@@ -9,8 +10,7 @@ export class VerificationController {
    */
   async getPending(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const { page, limit } = parsePagination(req.query, { defaultLimit: 50 });
       const offset = (page - 1) * limit;
 
       const restaurants = await AppDataSource.query(
@@ -86,7 +86,7 @@ export class VerificationController {
    */
   async verifyRestaurant(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const result = await AppDataSource.query(
+      const result = await queryRows(AppDataSource,
         `UPDATE restaurants 
          SET verification_status = 'VERIFIED', 
              verified = true, 
@@ -121,7 +121,7 @@ export class VerificationController {
    */
   async rejectRestaurant(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const result = await AppDataSource.query(
+      const result = await queryRows(AppDataSource,
         `UPDATE restaurants 
          SET verification_status = 'UNVERIFIED', 
              verified = false,

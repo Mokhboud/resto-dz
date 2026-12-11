@@ -1,6 +1,6 @@
 import { UserRepository } from '../repositories/userRepository';
 import { AppError } from '../middleware/errorHandler';
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
 
 export class UserService {
   private userRepository: UserRepository;
@@ -79,7 +79,7 @@ export class UserService {
     }
 
     params.push(userId);
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE users 
        SET ${updates.join(', ')}, updated_at = CURRENT_TIMESTAMP
        WHERE id = $${paramIndex}

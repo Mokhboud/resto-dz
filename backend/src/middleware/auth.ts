@@ -11,6 +11,9 @@ export interface AuthRequest extends Request {
   };
 }
 
+const authService = new AuthService();
+const userRepository = new UserRepository();
+
 /**
  * Middleware to authenticate user using JWT token
  */
@@ -24,11 +27,15 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
 
     const token = authHeader.substring(7); // Remove "Bearer " prefix
 
-    const authService = new AuthService();
     const decoded = authService.verifyAccessToken(token);
 
-    // Get user roles
-    const userRepository = new UserRepository();
+    // Reject tokens of suspended/deleted accounts right away instead of
+    // letting them work until the token expires.
+    const user = await userRepository.findById(decoded.userId);
+    if (!user || user.status !== 'ACTIVE') {
+      throw new AppError(401, 'Invalid or expired token', 'INVALID_TOKEN');
+    }
+
     const roles = await userRepository.getUserRoles(decoded.userId);
 
     req.user = {

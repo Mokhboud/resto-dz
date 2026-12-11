@@ -1,4 +1,6 @@
 ﻿import rateLimit from 'express-rate-limit';
+import type { Request } from 'express';
+import type { AuthRequest } from './auth';
 
 /**
  * Rate limiting configurations for different endpoint types.
@@ -26,10 +28,19 @@ export const authRateLimiter = rateLimit({
   ...trustProxyValidation,
 });
 
+/**
+ * Key by user ID when the route is authenticated (the limiter runs after
+ * `authenticate`), otherwise by IP. Many Algerian mobile users share an IP
+ * behind carrier-grade NAT, so IP-only keys would throttle unrelated users.
+ */
+const userOrIpKey = (req: Request): string =>
+  (req as AuthRequest).user?.userId ? `user:${(req as AuthRequest).user!.userId}` : `ip:${req.ip}`;
+
 // Moderate rate limit for write operations (reviews, favorites, claims)
 export const writeRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 30, // 30 requests per 15 minutes
+  keyGenerator: userOrIpKey,
   message: {
     success: false,
     message: 'Too many requests. Please try again later.',
@@ -54,6 +65,7 @@ export const generalRateLimiter = rateLimit({
 export const uploadRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 20, // 20 uploads per hour
+  keyGenerator: userOrIpKey,
   message: {
     success: false,
     message: 'Upload limit reached. Please try again later.',

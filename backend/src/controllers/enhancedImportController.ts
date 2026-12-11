@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { parsePagination } from '../utils/pagination';
 import { EnhancedImportService } from '../services/enhancedImportService';
 import { AuthRequest } from '../middleware/auth';
 import { z } from 'zod';
@@ -137,8 +138,7 @@ export class EnhancedImportController {
    */
   async getImportHistory(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
 
       const history = await this.importService.getImportHistory(page, limit);
 

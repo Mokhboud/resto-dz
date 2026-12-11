@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { NotificationService } from '../services/notificationService';
 import { AuthRequest } from '../middleware/auth';
+import { parsePagination } from '../utils/pagination';
 
 export class NotificationController {
   private notificationService: NotificationService;
@@ -24,8 +25,7 @@ export class NotificationController {
         });
       }
 
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
 
       const result = await this.notificationService.getUserNotifications(userId, page, limit);
 

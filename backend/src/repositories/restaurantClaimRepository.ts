@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, Queryable, queryRows } from '../config/database';
 
 export class RestaurantClaimRepository {
   /**
@@ -83,8 +83,8 @@ export class RestaurantClaimRepository {
   /**
    * Update claim status
    */
-  async updateStatus(id: string, status: string, reviewedBy: string) {
-    const result = await AppDataSource.query(
+  async updateStatus(id: string, status: string, reviewedBy: string, db: Queryable = AppDataSource) {
+    const result = await queryRows(db,
       `UPDATE restaurant_claims 
        SET status = $1, reviewed_by = $2, reviewed_at = CURRENT_TIMESTAMP
        WHERE id = $3

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { RestaurantService } from '../services/restaurantService';
+import { parsePagination } from '../utils/pagination';
 
 export class RestaurantController {
   private restaurantService: RestaurantService;
@@ -21,8 +22,7 @@ export class RestaurantController {
         min_rating: req.query.min_rating ? parseFloat(req.query.min_rating as string) : undefined,
         price_level: req.query.price_level ? parseInt(req.query.price_level as string) : undefined,
         verified: req.query.verified ? req.query.verified === 'true' : undefined,
-        page: req.query.page ? parseInt(req.query.page as string) : 1,
-        limit: req.query.limit ? parseInt(req.query.limit as string) : 20,
+        ...parsePagination(req.query),
         sort: req.query.sort as string,
       };
 
@@ -64,8 +64,10 @@ export class RestaurantController {
     try {
       const lat = parseFloat(req.query.lat as string);
       const lng = parseFloat(req.query.lng as string);
-      const radius = req.query.radius ? parseFloat(req.query.radius as string) : 5;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      // Clamp radius to 0.1–50 km so a single call can't scan the whole country
+      const rawRadius = parseFloat(req.query.radius as string);
+      const radius = Number.isFinite(rawRadius) ? Math.min(Math.max(rawRadius, 0.1), 50) : 5;
+      const { limit } = parsePagination(req.query, { maxLimit: 50 });
 
       if (isNaN(lat) || isNaN(lng)) {
         return res.status(400).json({

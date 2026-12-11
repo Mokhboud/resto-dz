@@ -17,6 +17,7 @@ import { ReportController } from '../controllers/reportController';
 import { ImportController } from '../controllers/importController';
 import { PhotoController } from '../controllers/photoController';
 import { uploadImage } from '../middleware/upload';
+import { authRateLimiter, writeRateLimiter, uploadRateLimiter } from '../middleware/rateLimiter';
 import { NotificationController } from '../controllers/notificationController';
 import { EnhancedImportController } from '../controllers/enhancedImportController';
 import { VisitController } from '../controllers/visitController';
@@ -64,8 +65,9 @@ router.get('/health', (req, res) => {
 });
 
 // Auth routes
-router.post('/auth/register', authController.register.bind(authController));
-router.post('/auth/login', authController.login.bind(authController));
+router.post('/auth/register', authRateLimiter, authController.register.bind(authController));
+router.post('/auth/login', authRateLimiter, authController.login.bind(authController));
+router.post('/auth/refresh', authRateLimiter, authController.refresh.bind(authController));
 router.post('/auth/logout', authController.logout.bind(authController));
 router.get('/auth/me', authenticate, authController.me.bind(authController));
 
@@ -77,7 +79,7 @@ router.put('/admin/restaurants/:id/verify', authenticate, authorize('ADMIN', 'SU
 router.put('/admin/restaurants/:id/reject', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), verificationController.rejectRestaurant.bind(verificationController));
 
 // Restaurant report routes
-router.post('/restaurants/:id/report', restaurantReportController.submitReport.bind(restaurantReportController));
+router.post('/restaurants/:id/report', writeRateLimiter, restaurantReportController.submitReport.bind(restaurantReportController));
 router.get('/admin/restaurant-reports', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), restaurantReportController.getReports.bind(restaurantReportController));
 
 // Menu routes
@@ -98,14 +100,14 @@ router.post('/restaurants/:id/favorite', authenticate, favoriteController.addFav
 router.delete('/restaurants/:id/favorite', authenticate, favoriteController.removeFavorite.bind(favoriteController));
 
 // Review routes
-router.post('/restaurants/:id/reviews', authenticate, reviewController.createReview.bind(reviewController));
+router.post('/restaurants/:id/reviews', authenticate, writeRateLimiter, reviewController.createReview.bind(reviewController));
 router.get('/restaurants/:id/reviews', reviewController.getRestaurantReviews.bind(reviewController));
 router.put('/reviews/:id', authenticate, reviewController.updateReview.bind(reviewController));
 router.delete('/reviews/:id', authenticate, reviewController.deleteReview.bind(reviewController));
 
 // Photo routes
 router.get('/restaurants/:id/photos', photoController.getRestaurantPhotos.bind(photoController));
-router.post('/restaurants/:id/photos', authenticate, uploadImage.single('photo'), photoController.uploadRestaurantPhoto.bind(photoController));
+router.post('/restaurants/:id/photos', authenticate, uploadRateLimiter, uploadImage.single('photo'), photoController.uploadRestaurantPhoto.bind(photoController));
 router.delete('/restaurant-photos/:photoId', authenticate, photoController.deletePhoto.bind(photoController));
 router.put('/restaurants/:id/photos/:photoId/cover', authenticate, photoController.setCoverPhoto.bind(photoController));
 
@@ -117,10 +119,10 @@ router.get('/restaurants', restaurantController.getRestaurants.bind(restaurantCo
 router.get('/restaurants/:id', restaurantController.getRestaurantById.bind(restaurantController));
 
 // Restaurant management routes
-router.post('/restaurants', authenticate, restaurantManagementController.createRestaurant.bind(restaurantManagementController));
+router.post('/restaurants', authenticate, writeRateLimiter, restaurantManagementController.createRestaurant.bind(restaurantManagementController));
 router.put('/restaurants/:id', authenticate, restaurantManagementController.updateRestaurant.bind(restaurantManagementController));
 router.delete('/restaurants/:id', authenticate, restaurantManagementController.deleteRestaurant.bind(restaurantManagementController));
-router.post('/restaurants/:id/claim', authenticate, restaurantManagementController.submitClaim.bind(restaurantManagementController));
+router.post('/restaurants/:id/claim', authenticate, writeRateLimiter, restaurantManagementController.submitClaim.bind(restaurantManagementController));
 
 // Owner dashboard routes
 router.get('/owner/dashboard', authenticate, ownerDashboardController.getDashboard.bind(ownerDashboardController));
@@ -138,7 +140,7 @@ router.put('/notifications/:id/read', authenticate, notificationController.markA
 router.put('/notifications/read-all', authenticate, notificationController.markAllAsRead.bind(notificationController));
 
 // Feedback routes
-router.post('/feedback', feedbackController.submitFeedback.bind(feedbackController));
+router.post('/feedback', writeRateLimiter, feedbackController.submitFeedback.bind(feedbackController));
 router.get('/admin/feedback', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), feedbackController.getFeedback.bind(feedbackController));
 
 // Enhanced import routes
@@ -164,7 +166,6 @@ router.put('/admin/users/:id/roles', authenticate, authorize('SUPER_ADMIN'), adm
 // Admin restaurant moderation
 router.get('/admin/restaurants', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), adminController.getRestaurants.bind(adminController));
 router.put('/admin/restaurants/:id/status', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.updateRestaurantStatus.bind(adminController));
-router.put('/admin/restaurants/:id/verify', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.verifyRestaurant.bind(adminController));
 
 // Admin review moderation
 router.get('/admin/reviews', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), adminController.getReviews.bind(adminController));
@@ -178,10 +179,11 @@ router.get('/admin/login-history', authenticate, authorize('ADMIN', 'SUPER_ADMIN
 
 
 // Email verification & password reset
-router.post('/auth/verify-email', authController.verifyEmail.bind(authController));
-router.post('/auth/forgot-password', authController.forgotPassword.bind(authController));
-router.post('/auth/reset-password', authController.resetPassword.bind(authController));
-router.post('/auth/resend-verification', authenticate, authController.resendVerification.bind(authController));
+router.post('/auth/verify-email', authRateLimiter, authController.verifyEmail.bind(authController));
+// forgot-password always answers 200, so it needs a limiter that counts every request
+router.post('/auth/forgot-password', writeRateLimiter, authController.forgotPassword.bind(authController));
+router.post('/auth/reset-password', authRateLimiter, authController.resetPassword.bind(authController));
+router.post('/auth/resend-verification', authenticate, writeRateLimiter, authController.resendVerification.bind(authController));
 
 // Admin restaurant claims
 router.get(
@@ -204,12 +206,11 @@ router.put(
 );
 
 // Admin import routes
-router.post('/admin/import/restaurants', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), importController.importRestaurants.bind(importController));
 router.post('/admin/import/communes', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), importController.importCommunes.bind(importController));
 router.post('/admin/import/dairas', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), importController.importDairas.bind(importController));
 
 // Reports
-router.post('/reports', authenticate, reportController.submitReport.bind(reportController));
+router.post('/reports', authenticate, writeRateLimiter, reportController.submitReport.bind(reportController));
 router.get('/admin/reports', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), reportController.getReports.bind(reportController));
 router.put('/admin/reports/:id/status', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), reportController.updateReportStatus.bind(reportController));
 

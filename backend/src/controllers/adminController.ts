@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { parsePagination } from '../utils/pagination';
 import { AdminService } from '../services/adminService';
 import { RestaurantManagementService } from '../services/restaurantManagementService';
 import { AuthRequest } from '../middleware/auth';
@@ -35,8 +36,7 @@ export class AdminController {
    */
   async getUsers(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
       const search = req.query.search as string;
 
       const result = await this.adminService.getUsers(page, limit, search);
@@ -117,8 +117,7 @@ export class AdminController {
    */
   async getRestaurants(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
       const status = req.query.status as string;
       const search = req.query.search as string;
 
@@ -199,8 +198,7 @@ export class AdminController {
    */
   async getReviews(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
       const status = req.query.status as string;
 
       const reviews = await this.adminService.getReviews(page, limit, status);
@@ -269,8 +267,7 @@ export class AdminController {
    */
   async getRestaurantClaims(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
       const status = req.query.status as string;
 
       const claims = await this.managementService.getAllClaims(page, limit, status);

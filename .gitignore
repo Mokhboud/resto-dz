@@ -40,3 +40,6 @@ Thumbs.db
 .idea/*.backup
 *.backup
 *.bak
+
+# Database dumps (contain password hashes and tokens)
+backend/backups/

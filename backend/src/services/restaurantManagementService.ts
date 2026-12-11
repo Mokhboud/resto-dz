@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { RestaurantRepository } from '../repositories/restaurantRepository';
 import { RestaurantClaimRepository } from '../repositories/restaurantClaimRepository';
 import { UserRepository } from '../repositories/userRepository';
@@ -19,12 +20,19 @@ export class RestaurantManagementService {
    * Generate slug from restaurant name
    */
   private generateSlug(name: string): string {
-    return name
+    const base = name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '') // strip accents: "Café" -> "Cafe"
       .toLowerCase()
       .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
-      .trim();
+      .replace(/^-|-$/g, '');
+    // Random suffix: slugs are UNIQUE in the DB, and two restaurants can share
+    // a name (or have an Arabic-only name that strips to nothing).
+    const suffix = crypto.randomBytes(3).toString('hex');
+    return `${base || 'restaurant'}-${suffix}`;
   }
 
   /**
@@ -33,13 +41,8 @@ export class RestaurantManagementService {
   async createRestaurant(userId: string, data: any) {
     const slug = this.generateSlug(data.name);
 
-    // Use transaction
-    const queryRunner = AppDataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      // Create restaurant
+    // Restaurant insert + owner role must succeed or fail together
+    return AppDataSource.transaction(async (manager) => {
       const restaurant = await this.restaurantRepository.createRestaurant({
         name: data.name,
         slug,
@@ -56,23 +59,13 @@ export class RestaurantManagementService {
         longitude: data.longitude,
         price_level: data.price_level,
         owner_id: userId,
-      });
+      }, manager);
 
-      // Assign RESTAURANT_OWNER role if not already assigned
-      const userRoles = await this.userRepository.getUserRoles(userId);
-      if (!userRoles.includes('RESTAURANT_OWNER')) {
-        await this.userRepository.assignRole(userId, 'RESTAURANT_OWNER');
-      }
-
-      await queryRunner.commitTransaction();
+      // ON CONFLICT DO NOTHING makes this a no-op if the role is already assigned
+      await this.userRepository.assignRole(userId, 'RESTAURANT_OWNER', manager);
 
       return restaurant;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+    });
   }
 
   /**
@@ -180,33 +173,18 @@ export class RestaurantManagementService {
       throw new AppError(400, 'Claim has already been processed', 'CLAIM_ALREADY_PROCESSED');
     }
 
-    // Use transaction
-    const queryRunner = AppDataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
+    await AppDataSource.transaction(async (manager) => {
+      await this.claimRepository.updateStatus(claimId, 'APPROVED', adminUserId, manager);
 
-    try {
-      // Update claim status
-      await this.claimRepository.updateStatus(claimId, 'APPROVED', adminUserId);
-
-      // Set restaurant owner
-      await AppDataSource.query(
+      await manager.query(
         `UPDATE restaurants SET owner_id = $1, verified = true, verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
         [claim.user_id, claim.restaurant_id]
       );
 
-      // Assign RESTAURANT_OWNER role
-      await this.userRepository.assignRole(claim.user_id, 'RESTAURANT_OWNER');
+      await this.userRepository.assignRole(claim.user_id, 'RESTAURANT_OWNER', manager);
+    });
 
-      await queryRunner.commitTransaction();
-
-      return { claimId, status: 'APPROVED' };
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw error;
-    } finally {
-      await queryRunner.release();
-    }
+    return { claimId, status: 'APPROVED' };
   }
 
   /**
