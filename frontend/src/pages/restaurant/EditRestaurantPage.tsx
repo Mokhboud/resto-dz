@@ -14,11 +14,13 @@ export default function EditRestaurantPage() {
 
   const { data: restaurantData, isLoading } = useQuery({
     queryKey: ['restaurant-edit', id],
+    // Owner endpoint: also returns restaurants still PENDING approval, which
+    // the public /restaurants/:id hides (so owners couldn't edit them)
     queryFn: async () => {
-      const response = await apiClient.get(`/restaurants/${id}`);
+      const response = await apiClient.get(`/owner/restaurants/${id}`);
       return response.data;
     },
-    enabled: !!id,
+    enabled: !!id && isAuthenticated,
   });
 
   const { data: wilayasData } = useQuery({
