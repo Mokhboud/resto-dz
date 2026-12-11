@@ -89,7 +89,7 @@ export const translations = {
   },
   ar: {
     translation: {
-      'app.name': '🇩🇿 ريستو دي زاد',
+      'app.name': '🇩🇿 دليل مطاعم الجزائر',
       'app.tagline': 'اكتشف. تذوق. قيّم. ثق.',
       'nav.restaurants': 'المطاعم',
       'nav.topRanked': 'الأفضل تقييماً',
@@ -128,7 +128,7 @@ export const translations = {
       'restaurant.reviews': '💬 التقييمات',
       'restaurant.noReviews': 'لا توجد تقييمات بعد',
       'restaurant.verified': '✓ مطعم موثوق',
-      'footer.text': '🇩🇿 ريستو دي زاد — اكتشف. تذوق. قيّم. ثق.',
+      'footer.text': '🇩🇿 دليل مطاعم الجزائر — اكتشف. تذوق. قيّم. ثق.',
     },
   },
 };
