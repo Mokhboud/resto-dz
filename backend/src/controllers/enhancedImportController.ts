@@ -18,7 +18,8 @@ export class EnhancedImportController {
   async searchRestaurants(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const wilayaId = parseInt(req.query.wilaya_id as string);
-      const radiusKm = req.query.radius ? parseFloat(req.query.radius as string) : 5;
+      const rawRadius = parseFloat(req.query.radius as string);
+      const radiusKm = Number.isFinite(rawRadius) ? Math.min(Math.max(rawRadius, 0.5), 50) : 5;
 
       if (isNaN(wilayaId) || wilayaId < 1 || wilayaId > 58) {
         return res.status(400).json({

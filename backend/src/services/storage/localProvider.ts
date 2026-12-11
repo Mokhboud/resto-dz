@@ -2,6 +2,13 @@
 import path from 'path';
 import { StorageProvider, UploadedFile } from './types';
 
+const EXTENSION_BY_MIME: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
 export class LocalStorageProvider implements StorageProvider {
   private uploadDir: string;
 
@@ -18,7 +25,12 @@ export class LocalStorageProvider implements StorageProvider {
       fs.mkdirSync(subDir, { recursive: true });
     }
 
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+    // Never trust the client's filename: "page.html" sent as image/png would
+    // otherwise be served back as HTML from our origin (stored XSS).
+    const ext = EXTENSION_BY_MIME[file.mimetype];
+    if (!ext) {
+      throw new Error(`Unsupported image type: ${file.mimetype}`);
+    }
     const filename = Date.now() + '-' + Math.round(Math.random() * 1e9) + ext;
     const filePath = path.join(subDir, filename);
 

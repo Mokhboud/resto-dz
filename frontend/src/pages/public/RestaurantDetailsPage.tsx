@@ -36,6 +36,9 @@ export default function RestaurantDetailsPage() {
       setShowReportForm(false);
       setReportNotes('');
     },
+    onError: (err: any) => {
+      alert(err.response?.data?.message || 'Could not submit your report. Please try again.');
+    },
   });
 
   const claimMutation = useMutation({
@@ -55,8 +58,6 @@ export default function RestaurantDetailsPage() {
     },
   });
 
-  const isOwner = user?.roles?.some(r => ['RESTAURANT_OWNER', 'ADMIN', 'SUPER_ADMIN'].includes(r));
-
   const { data: restaurantData, isLoading } = useQuery({
     queryKey: ['restaurant', id],
     queryFn: () => restaurantsApi.getRestaurantById(id!),
@@ -74,6 +75,9 @@ export default function RestaurantDetailsPage() {
     onSuccess: () => {
       alert('Added to favorites!');
     },
+    onError: (err: any) => {
+      alert(err.response?.data?.message || 'Could not add to favorites. Please try again.');
+    },
   });
 
   const reviewMutation = useMutation({
@@ -85,10 +89,17 @@ export default function RestaurantDetailsPage() {
       setReviewComment('');
       alert('Review submitted!');
     },
+    onError: (err: any) => {
+      alert(err.response?.data?.message || 'Could not submit your review. Please try again.');
+    },
   });
 
   const restaurant = restaurantData?.data;
   const reviews = reviewsData?.data || [];
+
+  // Owner of *this* restaurant (or an admin), not just anyone with the owner role
+  const isAdmin = user?.roles?.some((r) => ['ADMIN', 'SUPER_ADMIN'].includes(r)) ?? false;
+  const isOwner = isAdmin || (!!user && restaurant?.owner_id === user.id);
 
   if (isLoading) {
     return <div className="text-center py-12">Loading...</div>;

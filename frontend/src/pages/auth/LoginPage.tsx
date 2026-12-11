@@ -1,10 +1,15 @@
 ﻿import { useState, useEffect } from 'react';
 import { useAuthStore } from '../../stores/authStore';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import apiClient from '../../api/client';
 
 export default function LoginPage() {
   const { login, isLoading } = useAuthStore();
+  const location = useLocation();
+  // Set by RequireAuth: the page the user wanted before being sent to login.
+  // Only same-site paths are accepted, so this can't redirect elsewhere.
+  const from = (location.state as { from?: string } | null)?.from;
+  const redirectTo = from && from.startsWith('/') && !from.startsWith('//') ? from : '/';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,7 +27,7 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      window.location.href = '/';
+      window.location.href = redirectTo;
     } catch (err: any) {
       setError(
         err.response?.data?.message || 'Login failed. Please try again.'

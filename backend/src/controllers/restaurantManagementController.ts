@@ -69,12 +69,13 @@ export class RestaurantManagementController {
     try {
       const schema = z.object({
         name: z.string().min(2).max(255).optional(),
-        description: z.string().optional(),
-        phone: z.string().min(8).max(20).optional(),
-        secondary_phone: z.string().max(20).optional(),
-        email: z.string().email().optional(),
-        website: z.string().max(500).optional(),
-        address: z.string().max(500).optional(),
+        // null clears the field; undefined (omitted) leaves it unchanged
+        description: z.string().nullable().optional(),
+        phone: z.string().min(8).max(20).nullable().optional(),
+        secondary_phone: z.string().max(20).nullable().optional(),
+        email: z.string().email().nullable().optional(),
+        website: z.string().max(500).nullable().optional(),
+        address: z.string().max(500).nullable().optional(),
         wilaya_id: z.number().int().positive().optional(),
         daira_id: z.number().int().positive().optional(),
         commune_id: z.number().int().positive().optional(),

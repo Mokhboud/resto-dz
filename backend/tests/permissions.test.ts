@@ -78,6 +78,27 @@ describe('Permission edge cases', () => {
     });
   });
 
+  describe('restaurant edits', () => {
+    it('clears a field sent as null and keeps omitted fields', async () => {
+      const restaurantId = await createRestaurant('owner');
+      await request(app)
+        .put(`/api/restaurants/${restaurantId}`)
+        .set(auth('owner'))
+        .send({ description: 'Old description', address: '1 Rue Didouche' })
+        .expect(200);
+
+      await request(app)
+        .put(`/api/restaurants/${restaurantId}`)
+        .set(auth('owner'))
+        .send({ description: null })
+        .expect(200);
+
+      const [r] = await AppDataSource.query(`SELECT description, address FROM restaurants WHERE id = $1`, [restaurantId]);
+      expect(r.description).toBeNull();
+      expect(r.address).toBe('1 Rue Didouche');
+    });
+  });
+
   describe('admin user status', () => {
     const setStatus = (actor: string, target: string, status: string) =>
       request(app).put(`/api/admin/users/${users[target].id}/status`).set(auth(actor)).send({ status });
