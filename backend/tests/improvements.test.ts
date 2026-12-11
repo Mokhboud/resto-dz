@@ -199,6 +199,18 @@ describe('Auth hardening & review updates (integration)', () => {
     expect(updated.body.data.overall_rating).toBe(computeOverallRating(1, 2, 2, 2, 2));
   });
 
+  it('stores user text exactly as typed (no HTML-escaping on input)', async () => {
+    const res = await request(app)
+      .put('/api/users/profile')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ firstName: 'Bob <3 & Co' })
+      .expect(200);
+    expect(res.body.data.first_name).toBe('Bob <3 & Co');
+
+    const [row] = await AppDataSource.query(`SELECT first_name FROM users WHERE id = $1`, [userId]);
+    expect(row.first_name).toBe('Bob <3 & Co');
+  });
+
   it('rejects tokens of a suspended account immediately', async () => {
     await AppDataSource.query(`UPDATE users SET status = 'SUSPENDED' WHERE id = $1`, [userId]);
     await request(app).get('/api/auth/me').set('Authorization', `Bearer ${accessToken}`).expect(401);

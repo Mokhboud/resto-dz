@@ -5,7 +5,6 @@ import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
-import { sanitizeInput } from './middleware/sanitize';
 import { generalRateLimiter } from './middleware/rateLimiter';
 import { visitTracker } from './middleware/visitTracker';
 import routes from './routes';
@@ -60,8 +59,9 @@ export const createApp = () => {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-  // Input sanitization (XSS protection)
-  app.use(sanitizeInput);
+  // No input HTML-escaping: text is stored exactly as typed. XSS protection
+  // happens on output (React escapes everything it renders; email templates
+  // escape user values). Escaping on input corrupted text ("<3" -> "&lt;3").
 
   // Serve uploaded files
   app.use('/uploads', express.static(path.join(__dirname, '../uploads')));

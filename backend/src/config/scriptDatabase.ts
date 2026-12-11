@@ -14,3 +14,9 @@ export function scriptDatabaseUrl(): string {
   }
   return url;
 }
+
+/** SSL for hosted databases (Render, Neon); a local Postgres usually has none. */
+export function scriptSsl(url: string = scriptDatabaseUrl()) {
+  const host = new URL(url).hostname;
+  return host === 'localhost' || host === '127.0.0.1' ? false : { rejectUnauthorized: false };
+}
