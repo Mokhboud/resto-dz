@@ -34,6 +34,11 @@ export class ReviewService {
       throw new AppError(404, 'Restaurant not found', 'RESTAURANT_NOT_FOUND');
     }
 
+    // Owners rating their own restaurant would skew the rankings
+    if (restaurant.owner_id === userId) {
+      throw new AppError(403, 'You cannot review your own restaurant', 'CANNOT_REVIEW_OWN_RESTAURANT');
+    }
+
     // Calculate overall rating
     const foodRating = data.foodRating || data.rating;
     const serviceRating = data.serviceRating || data.rating;
