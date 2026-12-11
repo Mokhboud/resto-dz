@@ -1,4 +1,5 @@
 import { AppDataSource } from '../src/config/database';
+import { ensureSchema } from '../src/database/ensureSchema';
 
 let isDbInitialized = false;
 
@@ -7,6 +8,7 @@ export const setupTestDatabase = async () => {
     await AppDataSource.initialize();
     isDbInitialized = true;
   }
+  await ensureSchema(AppDataSource);
 };
 
 export const teardownTestDatabase = async () => {
@@ -23,5 +25,7 @@ export const cleanupTestData = async () => {
     await AppDataSource.query(
       `DELETE FROM users WHERE email = 'test_user@test.com'`
     );
+    // Users created by earlier runs of the auth tests (emails are timestamped)
+    await AppDataSource.query(`DELETE FROM users WHERE email LIKE 'test\\_%@example.com'`);
   }
 };

@@ -132,6 +132,12 @@ export class AuthController {
    */
   async logout(req: Request, res: Response, next: NextFunction) {
     try {
+      // The refresh token is itself the credential, so no access token is needed
+      const refreshToken = typeof req.body?.refreshToken === 'string' ? req.body.refreshToken : '';
+      if (refreshToken) {
+        await this.authService.revokeRefreshToken(refreshToken);
+      }
+
       res.json({
         success: true,
         message: 'Logged out successfully',

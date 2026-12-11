@@ -4,8 +4,9 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { logger } from '../config/logger';
 import crypto from 'crypto';
+import xss from 'xss';
 import { emailService } from './emailService';
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -13,7 +14,7 @@ const isProduction = process.env.NODE_ENV === 'production';
  * Read a JWT secret from the environment. In production a missing secret is
  * fatal: falling back to a well-known default would let anyone forge tokens.
  */
-function getSecret(name: 'JWT_SECRET' | 'JWT_REFRESH_SECRET', devFallback: string): string {
+function getSecret(name: 'JWT_SECRET', devFallback: string): string {
   const value = process.env[name];
   if (value) return value;
   if (isProduction) {
@@ -23,7 +24,11 @@ function getSecret(name: 'JWT_SECRET' | 'JWT_REFRESH_SECRET', devFallback: strin
 }
 
 export const getAccessSecret = () => getSecret('JWT_SECRET', 'dev-secret-change-me');
-export const getRefreshSecret = () => getSecret('JWT_REFRESH_SECRET', 'dev-refresh-secret-change-me');
+
+const REFRESH_TOKEN_TTL_DAYS = parseInt(process.env.REFRESH_TOKEN_TTL_DAYS || '7', 10);
+
+/** Refresh tokens are stored hashed: a DB leak doesn't expose usable tokens */
+const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
 // Hash compared against when the email is unknown, so a login attempt takes
 // the same time whether or not the account exists.
@@ -51,17 +56,17 @@ export class AuthService {
   }
 
   /**
-   * Generate JWT refresh token
+   * Issue a refresh token: an opaque random value whose hash is stored, so it
+   * can be revoked (logout, password reset) and rotated on every use.
    */
-  private generateRefreshToken(userId: string, email: string): string {
-    const secret = getRefreshSecret();
-    const expiresIn = process.env.JWT_REFRESH_EXPIRATION || '7d';
-    
-    return jwt.sign(
-      { userId, email, type: 'refresh' },
-      secret,
-      { expiresIn } as jwt.SignOptions
+  private async generateRefreshToken(userId: string): Promise<string> {
+    const token = crypto.randomBytes(32).toString('hex');
+    await AppDataSource.query(
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, CURRENT_TIMESTAMP + ($3 || ' days')::interval)`,
+      [userId, hashToken(token), String(REFRESH_TOKEN_TTL_DAYS)]
     );
+    return token;
   }
 
   /**
@@ -106,7 +111,7 @@ export class AuthService {
 
     // Generate tokens
     const accessToken = this.generateAccessToken(user.id, user.email);
-    const refreshToken = this.generateRefreshToken(user.id, user.email);
+    const refreshToken = await this.generateRefreshToken(user.id);
 
     // Send verification email (non-blocking)
     this.sendVerificationEmail(user.id).catch(err => 
@@ -146,10 +151,21 @@ export class AuthService {
     const user = await this.userRepository.findByEmail(normalizedEmail);
 
     // Always run bcrypt so response time doesn't reveal whether the email exists
-    const isPasswordValid = await bcrypt.compare(
+    let isPasswordValid = await bcrypt.compare(
       password,
       user?.password_hash || DUMMY_PASSWORD_HASH
     );
+
+    // Legacy: the input sanitizer used to HTML-escape passwords before hashing
+    // ("<" -> "&lt;"). Accept that form once, then re-hash the real password.
+    const legacyEscaped = xss(password);
+    if (user && !isPasswordValid && legacyEscaped !== password) {
+      isPasswordValid = await bcrypt.compare(legacyEscaped, user.password_hash);
+      if (isPasswordValid) {
+        const upgradedHash = await bcrypt.hash(password, 12);
+        await AppDataSource.query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [upgradedHash, user.id]);
+      }
+    }
     if (!user || !isPasswordValid) {
       logger.warn(`Failed login attempt for email: ${normalizedEmail}`);
       throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
@@ -177,7 +193,7 @@ export class AuthService {
 
     // Generate tokens
     const accessToken = this.generateAccessToken(user.id, user.email);
-    const refreshToken = this.generateRefreshToken(user.id, user.email);
+    const refreshToken = await this.generateRefreshToken(user.id);
 
     logger.info(`User logged in: ${user.email}`);
 
@@ -237,6 +253,8 @@ export class AuthService {
   verifyAccessToken(token: string) {
     try {
       const decoded = jwt.verify(token, getAccessSecret()) as jwt.JwtPayload;
+      // Refresh tokens issued before they became opaque were JWTs with
+      // type 'refresh'; never accept one as an access token.
       if (decoded.type === 'refresh') {
         throw new Error('Refresh token used as access token');
       }
@@ -247,25 +265,44 @@ export class AuthService {
   }
 
   /**
-   * Exchange a valid refresh token for a new access/refresh token pair
+   * Exchange a refresh token for a new access/refresh pair. The old refresh
+   * token is consumed (deleted) atomically, so each one works only once.
    */
   async refreshTokens(refreshToken: string) {
-    let decoded: { userId: string; email: string };
-    try {
-      decoded = jwt.verify(refreshToken, getRefreshSecret()) as { userId: string; email: string };
-    } catch {
-      throw new AppError(401, 'Invalid or expired refresh token', 'INVALID_REFRESH_TOKEN');
-    }
+    const rows = await queryRows(
+      AppDataSource,
+      `DELETE FROM refresh_tokens
+       WHERE token_hash = $1 AND expires_at > CURRENT_TIMESTAMP
+       RETURNING user_id`,
+      [hashToken(refreshToken)]
+    );
+    const userId: string | undefined = rows[0]?.user_id;
 
-    const user = await this.userRepository.findById(decoded.userId);
+    const user = userId ? await this.userRepository.findById(userId) : null;
     if (!user || user.status !== 'ACTIVE') {
       throw new AppError(401, 'Invalid or expired refresh token', 'INVALID_REFRESH_TOKEN');
     }
 
     return {
       accessToken: this.generateAccessToken(user.id, user.email),
-      refreshToken: this.generateRefreshToken(user.id, user.email),
+      refreshToken: await this.generateRefreshToken(user.id),
     };
+  }
+
+  /**
+   * Revoke one refresh token (logout on this device)
+   */
+  async revokeRefreshToken(refreshToken: string) {
+    await AppDataSource.query(`DELETE FROM refresh_tokens WHERE token_hash = $1`, [
+      hashToken(refreshToken),
+    ]);
+  }
+
+  /**
+   * Revoke every session of a user (password reset, account suspension)
+   */
+  async revokeAllSessions(userId: string) {
+    await AppDataSource.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [userId]);
   }
 
   /**
@@ -361,6 +398,9 @@ export class AuthService {
       `UPDATE users SET password_hash = $1, reset_password_token = NULL, reset_password_expires = NULL WHERE id = $2`,
       [passwordHash, user.id]
     );
+
+    // Whoever had the old password must not stay signed in
+    await this.revokeAllSessions(user.id);
 
     return { message: 'Password reset successfully' };
   }

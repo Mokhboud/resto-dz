@@ -1,8 +1,9 @@
 import { DataSource } from 'typeorm';
+import { scriptDatabaseUrl } from './config/scriptDatabase';
 
 const ds = new DataSource({
   type: 'postgres',
-  url: 'postgresql://neondb_owner:npg_Iw3PtWc1nJCL@ep-bold-salad-b1fsfjk9-pooler.c-5.eu-central-1.aws.neon.tech/neondb?sslmode=require',
+  url: scriptDatabaseUrl(),
   ssl: { rejectUnauthorized: false },
 });
 

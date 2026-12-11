@@ -21,6 +21,7 @@ describe('Auth API', () => {
   });
 
   afterAll(async () => {
+    await cleanupTestData();
     await teardownTestDatabase();
   });
 

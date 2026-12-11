@@ -18,6 +18,8 @@ export const sanitizeInput = (req: Request, res: Response, next: NextFunction) =
   next();
 };
 
+const CREDENTIAL_KEYS = new Set(['password', 'newPassword', 'currentPassword', 'token', 'refreshToken']);
+
 /**
  * Recursively sanitize an object's string values
  */
@@ -33,7 +35,9 @@ function sanitizeObject(obj: any): any {
   if (obj && typeof obj === 'object') {
     const sanitized: any = {};
     for (const [key, value] of Object.entries(obj)) {
-      sanitized[key] = sanitizeObject(value);
+      // Never rewrite credentials: escaping would silently change the password
+      // that gets hashed (e.g. "a<b" became "a&lt;b") and break opaque tokens.
+      sanitized[key] = CREDENTIAL_KEYS.has(key) ? value : sanitizeObject(value);
     }
     return sanitized;
   }

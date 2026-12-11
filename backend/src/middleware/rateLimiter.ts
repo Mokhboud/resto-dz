@@ -1,6 +1,7 @@
 ﻿import rateLimit from 'express-rate-limit';
 import type { Request } from 'express';
 import type { AuthRequest } from './auth';
+import { PostgresRateLimitStore } from './postgresRateLimitStore';
 
 /**
  * Rate limiting configurations for different endpoint types.
@@ -13,7 +14,18 @@ import type { AuthRequest } from './auth';
 
 const trustProxyValidation = {
   validate: { trustProxy: false as const },
+  // Tests hammer the same endpoints from one IP; limits would make them flaky
+  skip: () => process.env.NODE_ENV === 'test',
 };
+
+/**
+ * Persist counters in Postgres so limits survive restarts and deploys.
+ * If the DB is unreachable, let requests through rather than failing them.
+ */
+const persistentStore = (prefix: string) => ({
+  store: new PostgresRateLimitStore(prefix),
+  passOnStoreError: true,
+});
 
 // Strict rate limit for auth endpoints (login, register)
 export const authRateLimiter = rateLimit({
@@ -25,6 +37,7 @@ export const authRateLimiter = rateLimit({
     errorCode: 'RATE_LIMIT_EXCEEDED',
   },
   skipSuccessfulRequests: true, // Only count failed attempts
+  ...persistentStore('auth:'),
   ...trustProxyValidation,
 });
 
@@ -46,6 +59,7 @@ export const writeRateLimiter = rateLimit({
     message: 'Too many requests. Please try again later.',
     errorCode: 'RATE_LIMIT_EXCEEDED',
   },
+  ...persistentStore('write:'),
   ...trustProxyValidation,
 });
 
@@ -71,5 +85,6 @@ export const uploadRateLimiter = rateLimit({
     message: 'Upload limit reached. Please try again later.',
     errorCode: 'RATE_LIMIT_EXCEEDED',
   },
+  ...persistentStore('upload:'),
   ...trustProxyValidation,
 });

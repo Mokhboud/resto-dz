@@ -1,12 +1,9 @@
 import { DataSource } from 'typeorm';
+import { scriptDatabaseUrl } from './config/scriptDatabase';
 
 const renderDataSource = new DataSource({
   type: 'postgres',
-  host: 'dpg-dabd9ccs728c73ac9ec0-a.frankfurt-postgres.render.com',
-  port: 5432,
-  username: 'resto_dz_user',
-  password: 'TVLkuCna5JfQLQr720XHhu1KA2n4CUy8',
-  database: 'resto_dz',
+  url: scriptDatabaseUrl(),
   ssl: { rejectUnauthorized: false },
   entities: ['src/models/**/*.ts'],
   migrations: ['src/database/migrations/**/*.ts'],
