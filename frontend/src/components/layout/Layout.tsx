@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import NotificationBell from '../notifications/NotificationBell';
@@ -87,7 +88,10 @@ export default function Layout() {
       </header>
 
       <main>
-        <Outlet />
+        {/* Pages are lazy-loaded; keep the header and footer while one loads */}
+        <Suspense fallback={<div className="text-center py-12">Loading...</div>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* Feedback section */}

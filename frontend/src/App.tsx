@@ -1,22 +1,30 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { useAuthStore } from './stores/authStore';
 import Layout from './components/layout/Layout';
+import RequireAuth from './components/layout/RequireAuth';
 import HomePage from './pages/public/HomePage';
-import RestaurantsPage from './pages/public/RestaurantsPage';
-import RestaurantDetailsPage from './pages/public/RestaurantDetailsPage';
-import RankingPage from './pages/public/RankingPage';
-import LoginPage from './pages/auth/LoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
-import ProfilePage from './pages/user/ProfilePage';
-import FavoritesPage from './pages/user/FavoritesPage';
-import OwnerDashboardPage from './pages/owner/OwnerDashboardPage';
-import AdminDashboardPage from './pages/admin/AdminDashboardPage';
-import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage';
-import AddRestaurantPage from './pages/restaurant/AddRestaurantPage';
-import AdminVerificationPage from './pages/admin/AdminVerificationPage';
-import EditRestaurantPage from './pages/restaurant/EditRestaurantPage';
+
+// Other pages load on demand, so visitors don't download the admin pages
+// and the map library just to see the home page
+const RestaurantsPage = lazy(() => import('./pages/public/RestaurantsPage'));
+const RestaurantDetailsPage = lazy(() => import('./pages/public/RestaurantDetailsPage'));
+const RankingPage = lazy(() => import('./pages/public/RankingPage'));
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
+const FavoritesPage = lazy(() => import('./pages/user/FavoritesPage'));
+const OwnerDashboardPage = lazy(() => import('./pages/owner/OwnerDashboardPage'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'));
+const AddRestaurantPage = lazy(() => import('./pages/restaurant/AddRestaurantPage'));
+const AdminVerificationPage = lazy(() => import('./pages/admin/AdminVerificationPage'));
+const EditRestaurantPage = lazy(() => import('./pages/restaurant/EditRestaurantPage'));
+
+const STAFF = ['ADMIN', 'SUPER_ADMIN', 'MODERATOR'];
+const ADMINS = ['ADMIN', 'SUPER_ADMIN'];
+const OWNERS = ['RESTAURANT_OWNER', 'RESTAURANT_MANAGER', 'ADMIN', 'SUPER_ADMIN'];
 
 const queryClient = new QueryClient();
 
@@ -34,18 +42,18 @@ function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="restaurants" element={<RestaurantsPage />} />
-            <Route path="add-restaurant" element={<AddRestaurantPage />} />
-            <Route path="restaurants/:id/edit" element={<EditRestaurantPage />} />
+            <Route path="add-restaurant" element={<RequireAuth><AddRestaurantPage /></RequireAuth>} />
+            <Route path="restaurants/:id/edit" element={<RequireAuth><EditRestaurantPage /></RequireAuth>} />
             <Route path="restaurants/:id" element={<RestaurantDetailsPage />} />
             <Route path="ranking" element={<RankingPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
-            <Route path="profile" element={<ProfilePage />} />
-            <Route path="favorites" element={<FavoritesPage />} />
-            <Route path="owner" element={<OwnerDashboardPage />} />
-            <Route path="admin" element={<AdminDashboardPage />} />
-            <Route path="admin/analytics" element={<AdminAnalyticsPage />} />
-            <Route path="admin/verification" element={<AdminVerificationPage />} />
+            <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+            <Route path="favorites" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
+            <Route path="owner" element={<RequireAuth roles={OWNERS}><OwnerDashboardPage /></RequireAuth>} />
+            <Route path="admin" element={<RequireAuth roles={STAFF}><AdminDashboardPage /></RequireAuth>} />
+            <Route path="admin/analytics" element={<RequireAuth roles={ADMINS}><AdminAnalyticsPage /></RequireAuth>} />
+            <Route path="admin/verification" element={<RequireAuth roles={STAFF}><AdminVerificationPage /></RequireAuth>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

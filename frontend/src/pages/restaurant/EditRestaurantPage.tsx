@@ -110,14 +110,17 @@ export default function EditRestaurantPage() {
       return;
     }
 
+    // An emptied field is sent as null so the server clears it
+    // (undefined would mean "leave unchanged" and keep the old value)
+    const orNull = (value: string) => (value.trim() === '' ? null : value);
     const data: any = {
       name: form.name,
-      description: form.description || undefined,
-      phone: form.phone || undefined,
-      secondary_phone: form.secondary_phone || undefined,
-      email: form.email || undefined,
-      website: form.website || undefined,
-      address: form.address || undefined,
+      description: orNull(form.description),
+      phone: orNull(form.phone),
+      secondary_phone: orNull(form.secondary_phone),
+      email: orNull(form.email),
+      website: orNull(form.website),
+      address: orNull(form.address),
       wilaya_id: form.wilaya_id ? parseInt(form.wilaya_id) : undefined,
       price_level: form.price_level ? parseInt(form.price_level) : undefined,
     };
