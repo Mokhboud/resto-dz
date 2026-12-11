@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { parsePagination } from '../utils/pagination';
 import { FavoriteService } from '../services/favoriteService';
 import { AuthRequest } from '../middleware/auth';
 
@@ -78,8 +79,7 @@ export class FavoriteController {
         });
       }
 
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
 
       const result = await this.favoriteService.getFavorites(userId, page, limit);
 

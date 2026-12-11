@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { parsePagination } from '../utils/pagination';
 import { ReviewService } from '../services/reviewService';
 import { AuthRequest } from '../middleware/auth';
 import { z } from 'zod';
@@ -61,8 +62,7 @@ export class ReviewController {
    */
   async getRestaurantReviews(req: Request, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
 
       const result = await this.reviewService.getRestaurantReviews(req.params.id, page, limit);
 

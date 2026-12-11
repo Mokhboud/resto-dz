@@ -60,6 +60,16 @@ export class MenuService {
   async createItem(restaurantId: string, userId: string, userRoles: string[], data: any) {
     await this.checkOwnership(restaurantId, userId, userRoles);
 
+    // The category must belong to the same restaurant, otherwise an owner could
+    // attach items to another restaurant's category.
+    const category = await AppDataSource.query(
+      `SELECT id FROM menu_categories WHERE id = $1 AND restaurant_id = $2`,
+      [data.category_id, restaurantId]
+    );
+    if (!category[0]) {
+      throw new AppError(404, 'Category not found', 'CATEGORY_NOT_FOUND');
+    }
+
     const result = await AppDataSource.query(
       `INSERT INTO menu_items (restaurant_id, category_id, name, name_ar, description, price, is_available, is_popular, is_spicy, is_vegetarian, display_order)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)

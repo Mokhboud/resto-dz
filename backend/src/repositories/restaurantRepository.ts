@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, Queryable, queryRows } from '../config/database';
 
 export class RestaurantRepository {
   /**
@@ -38,7 +38,8 @@ export class RestaurantRepository {
         r.created_at,
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
-        COUNT(rev.id) as review_count
+        -- DISTINCT: the category/cuisine joins below repeat each review row
+        COUNT(DISTINCT rev.id) as review_count
       FROM restaurants r
       LEFT JOIN wilayas w ON r.wilaya_id = w.id
       LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
@@ -273,8 +274,8 @@ export class RestaurantRepository {
     longitude?: number;
     price_level?: number;
     owner_id: string;
-  }) {
-    const result = await AppDataSource.query(
+  }, db: Queryable = AppDataSource) {
+    const result = await db.query(
       `INSERT INTO restaurants (name, slug, description, phone, secondary_phone, email, website, address, wilaya_id, daira_id, commune_id, latitude, longitude, price_level, status, owner_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'PENDING', $15)
        RETURNING *`,
@@ -298,7 +299,7 @@ export class RestaurantRepository {
     );
 
     if (data.latitude && data.longitude) {
-      await AppDataSource.query(
+      await db.query(
         `UPDATE restaurants SET location = ST_SetSRID(ST_MakePoint($1::double precision, $2::double precision), 4326)::geography WHERE id = $3`,
         [data.longitude, data.latitude, result[0].id]
       );
@@ -333,7 +334,7 @@ export class RestaurantRepository {
 
     params.push(id);
     const query = `UPDATE restaurants SET ${updates.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${paramIndex} RETURNING *`;
-    const result = await AppDataSource.query(query, params);
+    const result = await queryRows(AppDataSource, query, params);
 
     if (data.latitude && data.longitude) {
       await AppDataSource.query(
@@ -349,7 +350,7 @@ export class RestaurantRepository {
    * Soft delete
    */
   async softDeleteRestaurant(id: string) {
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE restaurants SET status = 'DELETED', deleted_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING id`,
       [id]
     );

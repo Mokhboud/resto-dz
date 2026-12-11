@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { RestaurantRepository } from '../repositories/restaurantRepository';
 
@@ -75,7 +75,7 @@ export class ReviewResponseService {
       throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
     }
 
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE review_responses SET response = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *`,
       [responseText, responseId]
     );

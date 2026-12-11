@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 
 export class AdminService {
@@ -108,7 +108,7 @@ export class AdminService {
       throw new AppError(400, 'Invalid status', 'INVALID_STATUS');
     }
 
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE users SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING id, email, status`,
       [status, userId]
     );
@@ -133,15 +133,24 @@ export class AdminService {
       }
     }
 
-    // Delete existing roles and insert new ones
-    await AppDataSource.query(`DELETE FROM user_roles WHERE user_id = $1`, [userId]);
-
-    for (const role of roles) {
-      await AppDataSource.query(
-        `INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE name = $2 ON CONFLICT DO NOTHING`,
-        [userId, role]
+    // Replace roles atomically: a failure halfway must not leave the user with no roles.
+    // SUPER_ADMIN is kept: it is not in validRoles, so it can't be set here and
+    // shouldn't be silently stripped either.
+    await AppDataSource.transaction(async (manager) => {
+      await manager.query(
+        `DELETE FROM user_roles
+         WHERE user_id = $1
+           AND role_id NOT IN (SELECT id FROM roles WHERE name = 'SUPER_ADMIN')`,
+        [userId]
       );
-    }
+
+      for (const role of roles) {
+        await manager.query(
+          `INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE name = $2 ON CONFLICT DO NOTHING`,
+          [userId, role]
+        );
+      }
+    });
 
     const result = await AppDataSource.query(
       `SELECT u.id, u.email, COALESCE(array_agg(r.name) FILTER (WHERE r.name IS NOT NULL), '{}') as roles
@@ -208,7 +217,7 @@ export class AdminService {
       throw new AppError(400, 'Invalid status', 'INVALID_STATUS');
     }
 
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE restaurants SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING id, name, status`,
       [status, restaurantId]
     );
@@ -224,7 +233,7 @@ export class AdminService {
    * Verify a restaurant
    */
   async verifyRestaurant(restaurantId: string, verified: boolean) {
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE restaurants SET verified = $1, verified_at = CASE WHEN $1 THEN CURRENT_TIMESTAMP ELSE NULL END, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING id, name, verified`,
       [verified, restaurantId]
     );
@@ -275,7 +284,7 @@ export class AdminService {
       throw new AppError(400, 'Invalid status', 'INVALID_STATUS');
     }
 
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE reviews SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING id, status`,
       [status, reviewId]
     );
@@ -291,7 +300,7 @@ export class AdminService {
    * Delete a review (soft delete - set to HIDDEN)
    */
   async deleteReview(reviewId: string) {
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE reviews SET status = 'HIDDEN', updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING id, status`,
       [reviewId]
     );

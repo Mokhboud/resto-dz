@@ -1,6 +1,13 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { RestaurantRepository } from '../repositories/restaurantRepository';
+
+/** Weighted overall score, rounded to 2 decimals (matches the DB column) */
+export function computeOverallRating(
+  food: number, service: number, cleanliness: number, price: number, atmosphere: number
+): string {
+  return (food * 0.35 + service * 0.2 + cleanliness * 0.2 + price * 0.15 + atmosphere * 0.1).toFixed(2);
+}
 
 export class ReviewService {
   private restaurantRepository: RestaurantRepository;
@@ -34,13 +41,9 @@ export class ReviewService {
     const priceRating = data.priceRating || data.rating;
     const atmosphereRating = data.atmosphereRating || data.rating;
 
-    const overallRating = (
-      foodRating * 0.35 +
-      serviceRating * 0.20 +
-      cleanlinessRating * 0.20 +
-      priceRating * 0.15 +
-      atmosphereRating * 0.10
-    ).toFixed(2);
+    const overallRating = computeOverallRating(
+      foodRating, serviceRating, cleanlinessRating, priceRating, atmosphereRating
+    );
 
     try {
       const result = await AppDataSource.query(
@@ -141,73 +144,39 @@ export class ReviewService {
       throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
     }
 
-    // Build update query
-    const updates: string[] = [];
-    const params: any[] = [];
-    let paramIndex = 1;
-
-    if (data.rating !== undefined) {
-      updates.push(`food_rating = $${paramIndex}`);
-      params.push(data.rating);
-      paramIndex++;
-      updates.push(`service_rating = $${paramIndex}`);
-      params.push(data.rating);
-      paramIndex++;
-      updates.push(`cleanliness_rating = $${paramIndex}`);
-      params.push(data.rating);
-      paramIndex++;
-      updates.push(`price_rating = $${paramIndex}`);
-      params.push(data.rating);
-      paramIndex++;
-      updates.push(`atmosphere_rating = $${paramIndex}`);
-      params.push(data.rating);
-      paramIndex++;
-    }
-
-    if (data.foodRating !== undefined) {
-      updates.push(`food_rating = $${paramIndex}`);
-      params.push(data.foodRating);
-      paramIndex++;
-    }
-    if (data.serviceRating !== undefined) {
-      updates.push(`service_rating = $${paramIndex}`);
-      params.push(data.serviceRating);
-      paramIndex++;
-    }
-    if (data.cleanlinessRating !== undefined) {
-      updates.push(`cleanliness_rating = $${paramIndex}`);
-      params.push(data.cleanlinessRating);
-      paramIndex++;
-    }
-    if (data.priceRating !== undefined) {
-      updates.push(`price_rating = $${paramIndex}`);
-      params.push(data.priceRating);
-      paramIndex++;
-    }
-    if (data.atmosphereRating !== undefined) {
-      updates.push(`atmosphere_rating = $${paramIndex}`);
-      params.push(data.atmosphereRating);
-      paramIndex++;
-    }
-
-    if (data.comment !== undefined) {
-      updates.push(`comment = $${paramIndex}`);
-      params.push(data.comment);
-      paramIndex++;
-    }
-
-    if (updates.length === 0) {
+    if (Object.values(data).every((v) => v === undefined)) {
       throw new AppError(400, 'No valid fields to update', 'NO_FIELDS_TO_UPDATE');
     }
 
-    // Recalculate overall rating
-    updates.push(`overall_rating = ROUND((food_rating * 0.35 + service_rating * 0.20 + cleanliness_rating * 0.20 + price_rating * 0.15 + atmosphere_rating * 0.10)::numeric, 2)`);
-    updates.push(`updated_at = CURRENT_TIMESTAMP`);
+    // Resolve each sub-rating: explicit value > global `rating` > current value.
+    // The overall score is computed here from the final values; computing it
+    // inside the UPDATE would read the *old* column values.
+    const pick = (specific: number | undefined, current: number) =>
+      specific ?? data.rating ?? Number(current);
 
-    params.push(reviewId);
-    const result = await AppDataSource.query(
-      `UPDATE reviews SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`,
-      params
+    const foodRating = pick(data.foodRating, review.food_rating);
+    const serviceRating = pick(data.serviceRating, review.service_rating);
+    const cleanlinessRating = pick(data.cleanlinessRating, review.cleanliness_rating);
+    const priceRating = pick(data.priceRating, review.price_rating);
+    const atmosphereRating = pick(data.atmosphereRating, review.atmosphere_rating);
+
+    const result = await queryRows(AppDataSource,
+      `UPDATE reviews
+       SET food_rating = $1, service_rating = $2, cleanliness_rating = $3,
+           price_rating = $4, atmosphere_rating = $5, overall_rating = $6,
+           comment = $7, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $8
+       RETURNING *`,
+      [
+        foodRating,
+        serviceRating,
+        cleanlinessRating,
+        priceRating,
+        atmosphereRating,
+        computeOverallRating(foodRating, serviceRating, cleanlinessRating, priceRating, atmosphereRating),
+        data.comment !== undefined ? data.comment : review.comment,
+        reviewId,
+      ]
     );
 
     return result[0];
@@ -234,7 +203,7 @@ export class ReviewService {
       throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
     }
 
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE reviews SET status = 'HIDDEN', updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING id`,
       [reviewId]
     );

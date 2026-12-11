@@ -14,6 +14,19 @@ export class AppError extends Error {
   }
 }
 
+const SENSITIVE_KEYS = /pass(word)?|token|secret|authorization/i;
+
+/** Copy of the request body with credentials masked, safe to write to logs */
+function redact(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redact);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, SENSITIVE_KEYS.test(k) ? '[REDACTED]' : redact(v)])
+    );
+  }
+  return value;
+}
+
 export const errorHandler = (
   err: Error | AppError,
   req: Request,
@@ -42,8 +55,8 @@ export const errorHandler = (
     stack: err.stack,
     path: req.path,
     method: req.method,
-    body: req.body,
-    query: req.query,
+    body: redact(req.body),
+    query: redact(req.query),
   });
 
   // Don't expose internal errors in production

@@ -98,6 +98,36 @@ export class AuthController {
   }
 
   /**
+   * POST /api/auth/refresh
+   */
+  async refresh(req: Request, res: Response, next: NextFunction) {
+    try {
+      const schema = z.object({
+        refreshToken: z.string().min(1),
+      });
+
+      const validated = schema.parse(req.body);
+      const tokens = await this.authService.refreshTokens(validated.refreshToken);
+
+      res.json({
+        success: true,
+        data: { tokens },
+        message: 'Tokens refreshed successfully',
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation error',
+          errorCode: 'VALIDATION_ERROR',
+          details: error.errors,
+        });
+      }
+      next(error);
+    }
+  }
+
+  /**
    * POST /api/auth/logout
    */
   async logout(req: Request, res: Response, next: NextFunction) {

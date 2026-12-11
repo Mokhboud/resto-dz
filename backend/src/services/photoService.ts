@@ -1,4 +1,4 @@
-﻿import { AppDataSource } from '../config/database';
+﻿import { AppDataSource, queryRows } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { RestaurantRepository } from '../repositories/restaurantRepository';
 import { getStorageProvider } from './storage';
@@ -123,7 +123,7 @@ export class PhotoService {
       [restaurantId]
     );
 
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE restaurant_photos SET is_cover = true WHERE id = $1 AND restaurant_id = $2 RETURNING id, is_cover`,
       [photoId, restaurantId]
     );

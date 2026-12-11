@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { AppDataSource } from '../config/database';
+import { parsePagination } from '../utils/pagination';
+import { AppDataSource, queryRows } from '../config/database';
 import { AuthRequest } from '../middleware/auth';
 import { AppError } from '../middleware/errorHandler';
 import { z } from 'zod';
@@ -65,8 +66,7 @@ export class ReportController {
    */
   async getReports(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const page = req.query.page ? parseInt(req.query.page as string) : 1;
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const { page, limit } = parsePagination(req.query);
       const status = req.query.status as string;
       const offset = (page - 1) * limit;
 
@@ -115,7 +115,7 @@ export class ReportController {
       const validated = schema.parse(req.body);
       const userId = req.user?.userId;
 
-      const result = await AppDataSource.query(
+      const result = await queryRows(AppDataSource,
         `UPDATE reports 
          SET status = $1, reviewed_by = $2, reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
          WHERE id = $3

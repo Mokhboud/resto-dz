@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
 import { logger } from '../config/logger';
 
 export class NotificationService {
@@ -60,7 +60,7 @@ export class NotificationService {
    * Mark notification as read
    */
   async markAsRead(notificationId: string, userId: string) {
-    const result = await AppDataSource.query(
+    const result = await queryRows(AppDataSource,
       `UPDATE notifications SET read = true WHERE id = $1 AND user_id = $2 RETURNING id, read`,
       [notificationId, userId]
     );

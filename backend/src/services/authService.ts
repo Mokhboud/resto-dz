@@ -7,6 +7,28 @@ import crypto from 'crypto';
 import { emailService } from './emailService';
 import { AppDataSource } from '../config/database';
 
+const isProduction = process.env.NODE_ENV === 'production';
+
+/**
+ * Read a JWT secret from the environment. In production a missing secret is
+ * fatal: falling back to a well-known default would let anyone forge tokens.
+ */
+function getSecret(name: 'JWT_SECRET' | 'JWT_REFRESH_SECRET', devFallback: string): string {
+  const value = process.env[name];
+  if (value) return value;
+  if (isProduction) {
+    throw new Error(`${name} must be set in production`);
+  }
+  return devFallback;
+}
+
+export const getAccessSecret = () => getSecret('JWT_SECRET', 'dev-secret-change-me');
+export const getRefreshSecret = () => getSecret('JWT_REFRESH_SECRET', 'dev-refresh-secret-change-me');
+
+// Hash compared against when the email is unknown, so a login attempt takes
+// the same time whether or not the account exists.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('timing-equalizer-not-a-real-password', 12);
+
 export class AuthService {
   private userRepository: UserRepository;
 
@@ -18,7 +40,7 @@ export class AuthService {
    * Generate JWT access token
    */
   private generateAccessToken(userId: string, email: string): string {
-    const secret = process.env.JWT_SECRET || 'dev-secret-change-me';
+    const secret = getAccessSecret();
     const expiresIn = process.env.JWT_EXPIRATION || '15m';
     
     return jwt.sign(
@@ -32,11 +54,11 @@ export class AuthService {
    * Generate JWT refresh token
    */
   private generateRefreshToken(userId: string, email: string): string {
-    const secret = process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret-change-me';
+    const secret = getRefreshSecret();
     const expiresIn = process.env.JWT_REFRESH_EXPIRATION || '7d';
     
     return jwt.sign(
-      { userId, email },
+      { userId, email, type: 'refresh' },
       secret,
       { expiresIn } as jwt.SignOptions
     );
@@ -122,20 +144,20 @@ export class AuthService {
 
     // Find user
     const user = await this.userRepository.findByEmail(normalizedEmail);
-    if (!user) {
-      throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
-    }
 
-    // Check if user is active
-    if (user.status !== 'ACTIVE') {
-      throw new AppError(403, 'Account is not active', 'ACCOUNT_INACTIVE');
-    }
-
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
-    if (!isPasswordValid) {
+    // Always run bcrypt so response time doesn't reveal whether the email exists
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user?.password_hash || DUMMY_PASSWORD_HASH
+    );
+    if (!user || !isPasswordValid) {
       logger.warn(`Failed login attempt for email: ${normalizedEmail}`);
       throw new AppError(401, 'Invalid email or password', 'INVALID_CREDENTIALS');
+    }
+
+    // Only reveal account status to someone who knows the password
+    if (user.status !== 'ACTIVE') {
+      throw new AppError(403, 'Account is not active', 'ACCOUNT_INACTIVE');
     }
 
     // Update last_login
@@ -214,11 +236,36 @@ export class AuthService {
    */
   verifyAccessToken(token: string) {
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret-change-me');
+      const decoded = jwt.verify(token, getAccessSecret()) as jwt.JwtPayload;
+      if (decoded.type === 'refresh') {
+        throw new Error('Refresh token used as access token');
+      }
       return decoded as { userId: string; email: string };
     } catch (error) {
       throw new AppError(401, 'Invalid or expired token', 'INVALID_TOKEN');
     }
+  }
+
+  /**
+   * Exchange a valid refresh token for a new access/refresh token pair
+   */
+  async refreshTokens(refreshToken: string) {
+    let decoded: { userId: string; email: string };
+    try {
+      decoded = jwt.verify(refreshToken, getRefreshSecret()) as { userId: string; email: string };
+    } catch {
+      throw new AppError(401, 'Invalid or expired refresh token', 'INVALID_REFRESH_TOKEN');
+    }
+
+    const user = await this.userRepository.findById(decoded.userId);
+    if (!user || user.status !== 'ACTIVE') {
+      throw new AppError(401, 'Invalid or expired refresh token', 'INVALID_REFRESH_TOKEN');
+    }
+
+    return {
+      accessToken: this.generateAccessToken(user.id, user.email),
+      refreshToken: this.generateRefreshToken(user.id, user.email),
+    };
   }
 
   /**
