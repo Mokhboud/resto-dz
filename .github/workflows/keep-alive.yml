@@ -1,0 +1,24 @@
+# Keeps the Render backend awake: the free plan sleeps a web service after
+# 15 minutes without traffic, and the next visitor waits ~1 minute.
+# /api/health doesn't query the database, so Neon can still sleep.
+#
+# Note: GitHub disables scheduled workflows in a repository with no commits
+# for 60 days; re-enable it from the Actions tab if that happens.
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *' # every 10 minutes (GitHub may delay runs a little)
+  workflow_dispatch: # allows a manual run from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping health endpoint
+        run: |
+          # A sleeping service can take ~1 minute to answer: retry before failing
+          curl --fail --silent --show-error --max-time 90 \
+            --retry 3 --retry-delay 15 --retry-all-errors \
+            https://resto-dz-backend.onrender.com/api/health
