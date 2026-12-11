@@ -1,0 +1,43 @@
+import { DataSource, EntityManager } from 'typeorm';
+
+/**
+ * Idempotent schema additions applied at startup.
+ *
+ * Production has no migration step in its deploy (the Docker image just runs
+ * `node dist/server.js`), so small additive changes live here and use
+ * IF NOT EXISTS: safe to run on every boot, on any environment.
+ */
+export async function ensureSchema(dataSource: DataSource): Promise<void> {
+  // Serialize concurrent boots (several instances, parallel test workers):
+  // CREATE ... IF NOT EXISTS is not race-safe in Postgres on its own.
+  await dataSource.transaction(async (db) => {
+    await db.query(`SELECT pg_advisory_xact_lock(hashtext('resto_dz_ensure_schema'))`);
+    await applySchema(db);
+  });
+}
+
+async function applySchema(db: EntityManager): Promise<void> {
+  // One row per issued refresh token (stored hashed), so sessions can be
+  // revoked on logout and on password reset.
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS refresh_tokens (
+      id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash varchar(64) NOT NULL UNIQUE,
+      expires_at timestamptz NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires_at ON refresh_tokens(expires_at)`);
+
+  // Shared rate-limit counters, so limits survive restarts and deploys
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key varchar(255) PRIMARY KEY,
+      hits integer NOT NULL,
+      reset_at timestamptz NOT NULL
+    )
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_rate_limits_reset_at ON rate_limits(reset_at)`);
+}

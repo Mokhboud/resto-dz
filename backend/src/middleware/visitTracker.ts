@@ -1,5 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import { AppDataSource } from '../config/database';
+import { AuthService } from '../services/authService';
+
+const authService = new AuthService();
+
+function userIdFromAuthHeader(header: string | undefined): string | null {
+  if (!header?.startsWith('Bearer ')) return null;
+  try {
+    return authService.verifyAccessToken(header.substring(7)).userId;
+  } catch {
+    return null; // invalid/expired token: record as anonymous
+  }
+}
 
 export const visitTracker = async (req: Request, res: Response, next: NextFunction) => {
   // Skip static files and health checks
@@ -8,13 +20,14 @@ export const visitTracker = async (req: Request, res: Response, next: NextFuncti
   }
 
   // Get IP address
-  const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
+  const ipAddress = req.ip || req.socket.remoteAddress || 'unknown';
   const userAgent = req.get('user-agent') || null;
   const path = req.originalUrl || req.path;
   const method = req.method;
 
-  // Get user ID if authenticated
-  const userId = (req as any).user?.userId || null;
+  // This middleware runs before route-level `authenticate`, so req.user isn't
+  // set yet: read the user from the bearer token directly (signature check only).
+  const userId = userIdFromAuthHeader(req.get('authorization'));
 
   // Don't block the request — fire and forget
   AppDataSource.query(

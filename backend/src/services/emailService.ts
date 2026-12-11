@@ -31,7 +31,7 @@ class EmailService {
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h1 style="color: #ea580c;">🇩🇿 Resto DZ</h1>
-          <h2>Welcome, ${firstName}!</h2>
+          <h2>Welcome, ${escapeHtml(firstName)}!</h2>
           <p>Please verify your email address to complete your registration.</p>
           <a href="${verificationUrl}" 
              style="display: inline-block; background: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 16px 0;">
@@ -58,7 +58,7 @@ class EmailService {
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h1 style="color: #ea580c;">🇩🇿 Resto DZ</h1>
           <h2>Password Reset Request</h2>
-          <p>Hello ${firstName},</p>
+          <p>Hello ${escapeHtml(firstName)},</p>
           <p>We received a request to reset your password.</p>
           <a href="${resetUrl}" 
              style="display: inline-block; background: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 16px 0;">
@@ -92,6 +92,9 @@ class EmailService {
     }
   }
 }
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 export const emailService = new EmailService();
 export default emailService;

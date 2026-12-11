@@ -29,8 +29,8 @@ export const authApi = {
     return response.data;
   },
 
-  async logout() {
-    const response = await apiClient.post('/auth/logout');
+  async logout(refreshToken: string) {
+    const response = await apiClient.post('/auth/logout', { refreshToken });
     return response.data;
   },
 };

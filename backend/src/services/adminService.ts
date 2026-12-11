@@ -117,6 +117,11 @@ export class AdminService {
       throw new AppError(404, 'User not found', 'USER_NOT_FOUND');
     }
 
+    // A suspended/deactivated user must not be able to refresh back in
+    if (status !== 'ACTIVE') {
+      await AppDataSource.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [userId]);
+    }
+
     return result[0];
   }
 

@@ -4,6 +4,8 @@ import { AppDataSource } from '../src/config/database';
 import { parsePagination } from '../src/utils/pagination';
 import { computeOverallRating } from '../src/services/reviewService';
 import { setupTestDatabase, teardownTestDatabase } from './setup';
+import { PostgresRateLimitStore } from '../src/middleware/postgresRateLimitStore';
+import bcrypt from 'bcrypt';
 
 describe('parsePagination', () => {
   it('uses defaults for missing or invalid values', () => {
@@ -56,16 +58,105 @@ describe('Auth hardening & review updates (integration)', () => {
     await teardownTestDatabase();
   });
 
-  it('exchanges a refresh token for a working access token', async () => {
+  it('exchanges a refresh token for a working access token, once', async () => {
     const res = await request(app).post('/api/auth/refresh').send({ refreshToken }).expect(200);
     const tokens = res.body.data.tokens;
     expect(tokens.accessToken).toBeDefined();
-    expect(tokens.refreshToken).toBeDefined();
+    expect(tokens.refreshToken).not.toBe(refreshToken);
 
     await request(app)
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${tokens.accessToken}`)
       .expect(200);
+
+    // Rotation: the old refresh token is consumed
+    await request(app).post('/api/auth/refresh').send({ refreshToken }).expect(401);
+    refreshToken = tokens.refreshToken;
+  });
+
+  it('logout revokes the refresh token', async () => {
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email, password: 'StrongPass123!' })
+      .expect(200);
+    const sessionToken = login.body.data.tokens.refreshToken;
+
+    await request(app).post('/api/auth/logout').send({ refreshToken: sessionToken }).expect(200);
+    await request(app).post('/api/auth/refresh').send({ refreshToken: sessionToken }).expect(401);
+  });
+
+  it('stores refresh tokens hashed, never in clear', async () => {
+    const rows = await AppDataSource.query(
+      `SELECT token_hash FROM refresh_tokens WHERE user_id = $1`,
+      [userId]
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.map((r: any) => r.token_hash)).not.toContain(refreshToken);
+  });
+
+  it('records the signed-in user in visit logs', async () => {
+    const [{ exists }] = await AppDataSource.query(`SELECT to_regclass('visit_logs') IS NOT NULL AS exists`);
+    if (!exists) return; // migration 014 not applied on this database
+
+    await request(app).get('/api/categories').set('Authorization', `Bearer ${accessToken}`).expect(200);
+    // The insert is fire-and-forget: poll briefly
+    let rows: any[] = [];
+    for (let i = 0; i < 20 && rows.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      rows = await AppDataSource.query(
+        `SELECT id FROM visit_logs WHERE user_id = $1 AND path = '/api/categories'`,
+        [userId]
+      );
+    }
+    expect(rows.length).toBeGreaterThan(0);
+  });
+
+  it('does not HTML-escape passwords, and upgrades legacy escaped hashes on login', async () => {
+    // Simulate an account created when the sanitizer escaped "<" to "&lt;"
+    const legacyHash = await bcrypt.hash('Legacy&lt;Pass1!', 4);
+    await AppDataSource.query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [legacyHash, userId]);
+
+    await request(app).post('/api/auth/login').send({ email, password: 'Legacy<Pass1!' }).expect(200);
+
+    const [row] = await AppDataSource.query(`SELECT password_hash FROM users WHERE id = $1`, [userId]);
+    expect(await bcrypt.compare('Legacy<Pass1!', row.password_hash)).toBe(true);
+
+    // Restore the password used by the other tests
+    await AppDataSource.query(`UPDATE users SET password_hash = $1 WHERE id = $2`, [
+      await bcrypt.hash('StrongPass123!', 4),
+      userId,
+    ]);
+  });
+
+  it('password reset revokes every session', async () => {
+    await AppDataSource.query(
+      `UPDATE users SET reset_password_token = 'reset-test-token',
+                        reset_password_expires = CURRENT_TIMESTAMP + interval '1 hour'
+       WHERE id = $1`,
+      [userId]
+    );
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email, password: 'StrongPass123!' })
+      .expect(200);
+
+    await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: 'reset-test-token', newPassword: 'NewStrongPass456!' })
+      .expect(200);
+
+    await request(app)
+      .post('/api/auth/refresh')
+      .send({ refreshToken: login.body.data.tokens.refreshToken })
+      .expect(401);
+
+    // Fresh session for the remaining tests
+    const relogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email, password: 'NewStrongPass456!' })
+      .expect(200);
+    accessToken = relogin.body.data.tokens.accessToken;
+    refreshToken = relogin.body.data.tokens.refreshToken;
   });
 
   it('rejects an access token used as a refresh token', async () => {
@@ -112,5 +203,32 @@ describe('Auth hardening & review updates (integration)', () => {
     await AppDataSource.query(`UPDATE users SET status = 'SUSPENDED' WHERE id = $1`, [userId]);
     await request(app).get('/api/auth/me').set('Authorization', `Bearer ${accessToken}`).expect(401);
     await request(app).post('/api/auth/refresh').send({ refreshToken }).expect(401);
+  });
+});
+
+describe('PostgresRateLimitStore', () => {
+  const store = new PostgresRateLimitStore(`test-${Date.now()}:`);
+
+  beforeAll(async () => {
+    await setupTestDatabase();
+    store.init({ windowMs: 60_000 } as any);
+  });
+
+  afterAll(async () => {
+    await store.resetKey('k');
+    await teardownTestDatabase();
+  });
+
+  it('counts hits within a window, decrements and resets', async () => {
+    expect((await store.increment('k')).totalHits).toBe(1);
+    const second = await store.increment('k');
+    expect(second.totalHits).toBe(2);
+    expect(second.resetTime!.getTime()).toBeGreaterThan(Date.now());
+
+    await store.decrement('k');
+    expect((await store.increment('k')).totalHits).toBe(2);
+
+    await store.resetKey('k');
+    expect((await store.increment('k')).totalHits).toBe(1);
   });
 });
