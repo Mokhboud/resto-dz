@@ -78,16 +78,6 @@ export const createApp = () => {
   // Routes
   app.use('/api', routes);
 
-  // Health check endpoint
-  app.get('/api/health', (req, res) => {
-    res.json({
-      success: true,
-      message: 'Resto DZ API is running',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-    });
-  });
-
   // Error handling
   app.use(errorHandler);
 

@@ -173,8 +173,31 @@ export class RestaurantManagementService {
       throw new AppError(400, 'Claim has already been processed', 'CLAIM_ALREADY_PROCESSED');
     }
 
+    // Don't silently take a restaurant away from a real owner. Restaurants
+    // imported or seeded by an admin have that admin as a placeholder owner,
+    // and those can still be claimed.
+    const restaurant = await this.restaurantRepository.findByIdForManagement(claim.restaurant_id);
+    const currentOwnerId: string | null = restaurant?.owner_id ?? null;
+    const ownerRoles = currentOwnerId ? await this.userRepository.getUserRoles(currentOwnerId) : [];
+    const ownerIsPlaceholder = ownerRoles.includes('ADMIN') || ownerRoles.includes('SUPER_ADMIN');
+    if (currentOwnerId && currentOwnerId !== claim.user_id && !ownerIsPlaceholder) {
+      throw new AppError(
+        409,
+        'This restaurant already has an owner. Remove the current owner before approving another claim.',
+        'RESTAURANT_ALREADY_OWNED'
+      );
+    }
+
     await AppDataSource.transaction(async (manager) => {
       await this.claimRepository.updateStatus(claimId, 'APPROVED', adminUserId, manager);
+
+      // Other pending claims for the same restaurant can no longer succeed
+      await manager.query(
+        `UPDATE restaurant_claims
+         SET status = 'REJECTED', reviewed_by = $1, reviewed_at = CURRENT_TIMESTAMP
+         WHERE restaurant_id = $2 AND id <> $3 AND status = 'PENDING'`,
+        [adminUserId, claim.restaurant_id, claimId]
+      );
 
       await manager.query(
         `UPDATE restaurants SET owner_id = $1, verified = true, verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,

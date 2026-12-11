@@ -62,7 +62,10 @@ export class AdminController {
       });
 
       const validated = schema.parse(req.body);
-      const result = await this.adminService.updateUserStatus(req.params.id, validated.status);
+      const result = await this.adminService.updateUserStatus(req.params.id, validated.status, {
+        userId: req.user!.userId,
+        roles: req.user!.roles,
+      });
 
       res.json({
         success: true,

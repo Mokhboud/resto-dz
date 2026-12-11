@@ -102,10 +102,25 @@ export class AdminService {
   /**
    * Update user status
    */
-  async updateUserStatus(userId: string, status: string) {
+  async updateUserStatus(userId: string, status: string, actor: { userId: string; roles: string[] }) {
     const validStatuses = ['ACTIVE', 'SUSPENDED', 'INACTIVE'];
     if (!validStatuses.includes(status)) {
       throw new AppError(400, 'Invalid status', 'INVALID_STATUS');
+    }
+
+    // An admin must not be able to lock themselves out
+    if (userId === actor.userId) {
+      throw new AppError(400, 'You cannot change your own status', 'CANNOT_CHANGE_OWN_STATUS');
+    }
+
+    // Only a SUPER_ADMIN may suspend or reactivate another admin
+    const targetRoles = await AppDataSource.query(
+      `SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id WHERE ur.user_id = $1`,
+      [userId]
+    );
+    const targetIsAdmin = targetRoles.some((r: any) => r.name === 'ADMIN' || r.name === 'SUPER_ADMIN');
+    if (targetIsAdmin && !actor.roles.includes('SUPER_ADMIN')) {
+      throw new AppError(403, 'Only a super admin can change the status of an admin', 'INSUFFICIENT_PERMISSIONS');
     }
 
     const result = await queryRows(AppDataSource,
