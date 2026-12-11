@@ -98,9 +98,11 @@ export class RankingRepository {
       )
       SELECT 
         rs.*,
-        ROW_NUMBER() OVER (ORDER BY rs.ranking_score DESC, rs.review_count DESC, rs.avg_rating DESC) as rank
+        -- rs.id breaks ties (e.g. all unreviewed restaurants score 0) so the
+        -- order is stable and a restaurant never shows on two pages or none
+        ROW_NUMBER() OVER (ORDER BY rs.ranking_score DESC, rs.review_count DESC, rs.avg_rating DESC, rs.id) as rank
       FROM restaurant_stats rs
-      ORDER BY rs.ranking_score DESC, rs.review_count DESC, rs.avg_rating DESC
+      ORDER BY rs.ranking_score DESC, rs.review_count DESC, rs.avg_rating DESC, rs.id
       LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
     `;
 

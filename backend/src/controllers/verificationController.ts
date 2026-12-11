@@ -93,7 +93,7 @@ export class VerificationController {
              status = 'ACTIVE',
              verified_at = CURRENT_TIMESTAMP,
              updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1
+         WHERE id = $1 AND deleted_at IS NULL
          RETURNING id, name, verification_status, status`,
         [req.params.id]
       );

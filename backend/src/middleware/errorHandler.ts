@@ -49,6 +49,16 @@ export const errorHandler = (
     });
   }
 
+  // Postgres "invalid input syntax" (e.g. /restaurants/abc where a UUID is
+  // expected) is a bad request, not a server error
+  if ((err as any).code === '22P02') {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid identifier or value format',
+      errorCode: 'INVALID_FORMAT',
+    });
+  }
+
   // Log unexpected errors
   logger.error({
     message: err.message,
