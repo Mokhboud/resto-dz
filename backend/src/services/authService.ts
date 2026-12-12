@@ -370,7 +370,9 @@ export class AuthService {
       [token, expires, user.id]
     );
 
-    await emailService.sendPasswordResetEmail(user.email, user.first_name, token);
+    // Not awaited: a slower answer would reveal that the account exists.
+    // sendPasswordResetEmail logs its own failures and never rejects.
+    void emailService.sendPasswordResetEmail(user.email, user.first_name, token);
 
     return { message: 'If the email exists, a reset link has been sent' };
   }
