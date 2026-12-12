@@ -12,6 +12,9 @@ const RestaurantsPage = lazy(() => import('./pages/public/RestaurantsPage'));
 const RestaurantDetailsPage = lazy(() => import('./pages/public/RestaurantDetailsPage'));
 const RankingPage = lazy(() => import('./pages/public/RankingPage'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
+const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 const FavoritesPage = lazy(() => import('./pages/user/FavoritesPage'));
@@ -48,6 +51,9 @@ function App() {
             <Route path="ranking" element={<RankingPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
+            <Route path="forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="reset-password" element={<ResetPasswordPage />} />
+            <Route path="verify-email" element={<VerifyEmailPage />} />
             <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             <Route path="favorites" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
             <Route path="owner" element={<RequireAuth roles={OWNERS}><OwnerDashboardPage /></RequireAuth>} />

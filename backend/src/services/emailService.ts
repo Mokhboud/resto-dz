@@ -1,6 +1,15 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import { logger } from '../config/logger';
 
+/** Base URL of the website: emailed links open pages there, not API routes */
+const siteUrl = () =>
+  (
+    process.env.FRONTEND_URL ||
+    (process.env.NODE_ENV === 'production'
+      ? 'https://resto-dz-frontend.onrender.com'
+      : 'http://localhost:5173')
+  ).replace(/\/+$/, '');
+
 class EmailService {
   private transporter: Transporter;
 
@@ -16,6 +25,10 @@ class EmailService {
       port,
       secure: port === 465,
       auth: user && pass ? { user, pass } : undefined,
+      // Never send the SMTP credentials over an unencrypted connection
+      requireTLS: Boolean(user && pass) && port !== 465,
+      // Fail quickly when the host blocks the port (Render's free plan blocks 25, 465 and 587)
+      connectionTimeout: 15000,
     });
   }
 
@@ -23,7 +36,7 @@ class EmailService {
    * Send verification email
    */
   async sendVerificationEmail(to: string, firstName: string, token: string) {
-    const verificationUrl = `${process.env.APP_URL || 'http://localhost:3000'}/api/auth/verify-email?token=${token}`;
+    const verificationUrl = `${siteUrl()}/verify-email?token=${token}`;
 
     return this.sendMail({
       to,
@@ -49,7 +62,7 @@ class EmailService {
    * Send password reset email
    */
   async sendPasswordResetEmail(to: string, firstName: string, token: string) {
-    const resetUrl = `${process.env.APP_URL || 'http://localhost:3000'}/api/auth/reset-password?token=${token}`;
+    const resetUrl = `${siteUrl()}/reset-password?token=${token}`;
 
     return this.sendMail({
       to,

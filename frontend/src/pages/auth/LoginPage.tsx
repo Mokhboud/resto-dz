@@ -1,10 +1,12 @@
 ﻿import { useState, useEffect } from 'react';
 import { useAuthStore } from '../../stores/authStore';
 import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
 
 export default function LoginPage() {
   const { login, isLoading } = useAuthStore();
+  const { t } = useTranslation();
   const location = useLocation();
   // Set by RequireAuth: the page the user wanted before being sent to login.
   // Only same-site paths are accepted, so this can't redirect elsewhere.
@@ -75,6 +77,12 @@ export default function LoginPage() {
             placeholder="Your password"
             className="w-full px-3 py-2 border rounded-md disabled:bg-gray-50"
           />
+          <Link
+            to="/forgot-password"
+            className="inline-block mt-2 text-sm text-orange-600 hover:underline"
+          >
+            {t('auth.forgotLink')}
+          </Link>
         </div>
 
         <button
