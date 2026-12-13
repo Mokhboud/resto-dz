@@ -31,7 +31,7 @@ export default function Layout() {
               </Link>
               {isAuthenticated && (
                 <Link to="/add-restaurant" className="text-gray-700 hover:text-orange-600 text-sm">
-                  ➕ Add Restaurant
+                  {t('nav.addRestaurant')}
                 </Link>
               )}
               <Link to="/ranking" className="text-gray-700 hover:text-orange-600 text-sm">
@@ -89,7 +89,7 @@ export default function Layout() {
 
       <main>
         {/* Pages are lazy-loaded; keep the header and footer while one loads */}
-        <Suspense fallback={<div className="text-center py-12">Loading...</div>}>
+        <Suspense fallback={<div className="text-center py-12">{t('common.loading')}</div>}>
           <Outlet />
         </Suspense>
       </main>

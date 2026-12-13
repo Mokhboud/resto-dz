@@ -3,6 +3,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
+import { authErrorKey } from './authErrors';
 
 export default function LoginPage() {
   const { login, isLoading } = useAuthStore();
@@ -30,10 +31,8 @@ export default function LoginPage() {
     try {
       await login(email, password);
       window.location.href = redirectTo;
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message || 'Login failed. Please try again.'
-      );
+    } catch (err) {
+      setError(authErrorKey(err));
     } finally {
       clearTimeout(wakeTimer);
       setWaking(false);
@@ -42,17 +41,17 @@ export default function LoginPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <h1 className="text-3xl font-bold mb-8 text-center">Login</h1>
+      <h1 className="text-3xl font-bold mb-8 text-center">{t('nav.login')}</h1>
 
       {error && (
         <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 text-sm">
-          {error}
+          {t(error)}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="bg-white border rounded-lg p-6">
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">Email</label>
+          <label className="block text-sm font-medium mb-2">{t('auth.email')}</label>
           <input
             type="email"
             value={email}
@@ -60,13 +59,13 @@ export default function LoginPage() {
             required
             autoComplete="email"
             disabled={isLoading}
-            placeholder="your@email.com"
+            dir="ltr"
             className="w-full px-3 py-2 border rounded-md disabled:bg-gray-50"
           />
         </div>
 
         <div className="mb-6">
-          <label className="block text-sm font-medium mb-2">Password</label>
+          <label className="block text-sm font-medium mb-2">{t('auth.password')}</label>
           <input
             type="password"
             value={password}
@@ -74,7 +73,6 @@ export default function LoginPage() {
             required
             autoComplete="current-password"
             disabled={isLoading}
-            placeholder="Your password"
             className="w-full px-3 py-2 border rounded-md disabled:bg-gray-50"
           />
           <Link
@@ -112,27 +110,26 @@ export default function LoginPage() {
               />
             </svg>
           )}
-          {isLoading ? 'Logging in...' : 'Login'}
+          {isLoading ? t('auth.pleaseWait') : t('nav.login')}
         </button>
 
         {isLoading && !waking && (
           <p className="mt-3 text-sm text-gray-500 text-center">
-            Signing you in...
+            {t('auth.signingIn')}
           </p>
         )}
 
         {waking && (
           <p className="mt-3 text-sm text-amber-600 text-center">
-            Waking up the server. First request after a pause can take up
-            to 60 seconds. Please don't close this page.
+            {t('auth.wakingUp')}
           </p>
         )}
       </form>
 
       <p className="text-center mt-4 text-sm text-gray-600">
-        Don't have an account?{' '}
+        {t('auth.noAccount')}{' '}
         <Link to="/register" className="text-orange-600 hover:underline">
-          Register
+          {t('nav.register')}
         </Link>
       </p>
     </div>
