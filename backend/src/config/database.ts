@@ -19,6 +19,10 @@ export async function queryRows<T = any>(db: Queryable, sql: string, params?: an
   return Array.isArray(result) && Array.isArray(result[0]) ? result[0] : result;
 }
 
+// Only the TypeORM CLI (run through ts-node) needs these files. The compiled
+// server must not load them: they are TypeScript and crash it at startup.
+const runningTypeScript = __filename.endsWith('.ts');
+
 export const AppDataSource = new DataSource({
   type: 'postgres',
   host: process.env.DB_HOST || 'localhost',
@@ -28,9 +32,7 @@ export const AppDataSource = new DataSource({
   database: process.env.DB_DATABASE || 'resto_dz',
   synchronize: false, // Use migrations only
   logging: process.env.NODE_ENV === 'development',
-  entities: ['src/models/**/*.ts'],
-  migrations: ['src/database/migrations/**/*.ts'],
-  subscribers: ['src/database/subscribers/**/*.ts'],
+  migrations: runningTypeScript ? ['src/database/migrations/**/*.ts'] : [],
   ssl:
     process.env.NODE_ENV === 'production'
       ? { rejectUnauthorized: false }

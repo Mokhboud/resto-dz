@@ -1,5 +1,6 @@
 ﻿import fs from 'fs';
 import path from 'path';
+import { BACKEND_ROOT } from '../../config/paths';
 import { StorageProvider, UploadedFile } from './types';
 
 const EXTENSION_BY_MIME: Record<string, string> = {
@@ -13,7 +14,7 @@ export class LocalStorageProvider implements StorageProvider {
   private uploadDir: string;
 
   constructor() {
-    this.uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, '../../../uploads');
+    this.uploadDir = process.env.UPLOAD_DIR || path.join(BACKEND_ROOT, 'uploads');
     if (!fs.existsSync(this.uploadDir)) {
       fs.mkdirSync(this.uploadDir, { recursive: true });
     }
