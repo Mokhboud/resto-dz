@@ -22,7 +22,11 @@ export class AuthController {
         firstName: z.string().min(2).max(100),
         lastName: z.string().min(2).max(100),
         email: z.string().email(),
-        phone: z.string().min(8).max(20).optional(),
+        // Forms send '' when the optional phone field is left empty
+        phone: z.preprocess(
+          (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+          z.string().trim().min(8).max(20).optional()
+        ),
         password: z.string().min(8).max(100),
       });
 

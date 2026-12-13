@@ -33,7 +33,8 @@ describe('account emails', () => {
   it('verifies the address with the link sent at registration', async () => {
     await request(app)
       .post('/api/auth/register')
-      .send({ firstName: 'Test', lastName: 'Mail', email, password: 'StrongPass123!' })
+      // The sign-up form sends an empty phone when the field is left blank
+      .send({ firstName: 'Test', lastName: 'Mail', email, phone: '', password: 'StrongPass123!' })
       .expect(201);
     await waitForMail(1);
 

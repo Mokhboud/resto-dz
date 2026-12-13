@@ -14,4 +14,14 @@ i18n.use(initReactI18next).init({
   },
 });
 
+// Keep the page direction, language and tab title in step with the language,
+// including on first load
+const applyLanguage = (lang: string) => {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = i18n.t('app.name').replace('🇩🇿', '').trim();
+};
+applyLanguage(i18n.language);
+i18n.on('languageChanged', applyLanguage);
+
 export default i18n;

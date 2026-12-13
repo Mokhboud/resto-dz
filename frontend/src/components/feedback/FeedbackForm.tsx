@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
 
 export default function FeedbackForm() {
+  const { t } = useTranslation();
   const [feedbackType, setFeedbackType] = useState('GENERAL');
   const [message, setMessage] = useState('');
   const [rating, setRating] = useState(5);
@@ -15,12 +17,12 @@ export default function FeedbackForm() {
       return response.data;
     },
     onSuccess: () => {
-      setSuccess('Thank you for your feedback! We will review it shortly.');
+      setSuccess('feedback.success');
       setMessage('');
       setError('');
     },
     onError: (err: any) => {
-      setError(err.response?.data?.message || 'Failed to submit feedback');
+      setError(err.response?.status === 429 ? 'auth.tooManyRequests' : 'auth.genericError');
     },
   });
 
@@ -29,7 +31,7 @@ export default function FeedbackForm() {
     setError('');
     setSuccess('');
     if (!message.trim()) {
-      setError('Please enter your feedback message.');
+      setError('feedback.messageRequired');
       return;
     }
     submitMutation.mutate({ feedbackType, message, rating });
@@ -37,55 +39,55 @@ export default function FeedbackForm() {
 
   return (
     <div className="bg-white border rounded-lg p-6">
-      <h3 className="font-bold text-lg mb-4">📝 Feedback</h3>
+      <h3 className="font-bold text-lg mb-4">📝 {t('feedback.title')}</h3>
       <p className="text-sm text-gray-500 mb-4">
-        Found a bug? Have a suggestion? Let us know!
+        {t('feedback.intro')}
       </p>
 
       {success && (
-        <div className="bg-green-50 text-green-600 p-3 rounded-md mb-3 text-sm">{success}</div>
+        <div className="bg-green-50 text-green-600 p-3 rounded-md mb-3 text-sm">{t(success)}</div>
       )}
       {error && (
-        <div className="bg-red-50 text-red-600 p-3 rounded-md mb-3 text-sm">{error}</div>
+        <div className="bg-red-50 text-red-600 p-3 rounded-md mb-3 text-sm">{t(error)}</div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label className="block text-sm font-medium mb-1">Type</label>
+          <label className="block text-sm font-medium mb-1">{t('feedback.type')}</label>
           <select
             value={feedbackType}
             onChange={(e) => setFeedbackType(e.target.value)}
             className="w-full px-3 py-2 border rounded-md text-sm"
           >
-            <option value="GENERAL">💬 General Feedback</option>
-            <option value="BUG">🐛 Bug Report</option>
-            <option value="FEATURE_REQUEST">💡 Feature Request</option>
-            <option value="PROBLEM">😕 Having a Problem</option>
+            <option value="GENERAL">💬 {t('feedback.general')}</option>
+            <option value="BUG">🐛 {t('feedback.bug')}</option>
+            <option value="FEATURE_REQUEST">💡 {t('feedback.feature')}</option>
+            <option value="PROBLEM">😕 {t('feedback.problem')}</option>
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Rating</label>
+          <label className="block text-sm font-medium mb-1">{t('feedback.rating')}</label>
           <select
             value={rating}
             onChange={(e) => setRating(parseInt(e.target.value))}
             className="w-full px-3 py-2 border rounded-md text-sm"
           >
-            <option value={5}>⭐⭐⭐⭐⭐ Excellent</option>
-            <option value={4}>⭐⭐⭐⭐ Good</option>
-            <option value={3}>⭐⭐⭐ Average</option>
-            <option value={2}>⭐⭐ Poor</option>
-            <option value={1}>⭐ Very Poor</option>
+            <option value={5}>⭐⭐⭐⭐⭐ {t('feedback.r5')}</option>
+            <option value={4}>⭐⭐⭐⭐ {t('feedback.r4')}</option>
+            <option value={3}>⭐⭐⭐ {t('feedback.r3')}</option>
+            <option value={2}>⭐⭐ {t('feedback.r2')}</option>
+            <option value={1}>⭐ {t('feedback.r1')}</option>
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Message</label>
+          <label className="block text-sm font-medium mb-1">{t('feedback.message')}</label>
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={4}
-            placeholder="Tell us what's working or what needs improvement..."
+            placeholder={t('feedback.placeholder')}
             className="w-full px-3 py-2 border rounded-md text-sm"
           />
         </div>
@@ -95,7 +97,7 @@ export default function FeedbackForm() {
           disabled={submitMutation.isPending}
           className="w-full px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50"
         >
-          {submitMutation.isPending ? 'Submitting...' : 'Submit Feedback'}
+          {submitMutation.isPending ? t('auth.pleaseWait') : t('feedback.submit')}
         </button>
       </form>
     </div>

@@ -62,7 +62,7 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-white border rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
+        <div className="fixed inset-x-4 top-16 sm:absolute sm:inset-x-auto sm:end-0 sm:top-auto sm:mt-2 sm:w-80 bg-white border rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
           <div className="flex justify-between items-center p-4 border-b">
             <h3 className="font-bold text-sm">Notifications</h3>
             {unreadCount > 0 && (
