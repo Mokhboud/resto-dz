@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { RestaurantRepository } from '../repositories/restaurantRepository';
+import { RestaurantRepository, OpeningHoursInput } from '../repositories/restaurantRepository';
 import { RestaurantClaimRepository } from '../repositories/restaurantClaimRepository';
 import { UserRepository } from '../repositories/userRepository';
 import { AppError } from '../middleware/errorHandler';
@@ -100,6 +100,25 @@ export class RestaurantManagementService {
     }
 
     return updated;
+  }
+
+  /**
+   * Replace the opening hours of a restaurant. Days left out become unknown.
+   */
+  async updateOpeningHours(restaurantId: string, userId: string, userRoles: string[], hours: OpeningHoursInput[]) {
+    const restaurant = await this.restaurantRepository.findByIdForManagement(restaurantId);
+    if (!restaurant || restaurant.deleted_at) {
+      throw new AppError(404, 'Restaurant not found', 'RESTAURANT_NOT_FOUND');
+    }
+
+    const isAdmin = userRoles.includes('ADMIN') || userRoles.includes('SUPER_ADMIN');
+    if (!isAdmin && restaurant.owner_id !== userId) {
+      throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
+    }
+
+    return AppDataSource.transaction((manager) =>
+      this.restaurantRepository.replaceOpeningHours(restaurantId, hours, manager)
+    );
   }
 
   /**

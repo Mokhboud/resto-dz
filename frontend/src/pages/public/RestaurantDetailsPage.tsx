@@ -290,6 +290,14 @@ export default function RestaurantDetailsPage() {
               ✏️ {t('details.edit')}
             </a>
           )}
+          {isOwner && (
+            <a
+              href={`/restaurants/${restaurant.id}/hours`}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            >
+              🕐 {t('hours.edit')}
+            </a>
+          )}
         </div>
       </div>
 

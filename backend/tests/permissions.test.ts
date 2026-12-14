@@ -126,6 +126,51 @@ describe('Permission edge cases', () => {
     });
   });
 
+  describe('opening hours', () => {
+    const save = (id: string, who: string, hours: unknown) =>
+      request(app).put(`/api/restaurants/${id}/hours`).set(auth(who)).send({ hours });
+    const monday = { day_of_week: 1, is_closed: false, open_time: '11:00', close_time: '01:00' };
+    const friday = { day_of_week: 5, is_closed: true };
+
+    it('an owner can replace and clear the hours, and reads them back', async () => {
+      const id = await createRestaurant('owner');
+      await save(id, 'owner', [{ ...monday, day_of_week: 0 }]).expect(200);
+      await save(id, 'owner', [monday, friday]).expect(200);
+
+      const res = await request(app).get(`/api/owner/restaurants/${id}`).set(auth('owner')).expect(200);
+      expect(res.body.data.opening_hours).toEqual([
+        { day_of_week: 1, open_time: '11:00:00', close_time: '01:00:00', is_closed: false },
+        { day_of_week: 5, open_time: null, close_time: null, is_closed: true },
+      ]);
+
+      const cleared = await save(id, 'owner', []).expect(200);
+      expect(cleared.body.data).toEqual([]);
+    });
+
+    it('only the owner or an admin can change them', async () => {
+      const id = await createRestaurant('owner');
+      await save(id, 'customer', [monday]).expect(403);
+      await request(app).put(`/api/restaurants/${id}/hours`).send({ hours: [monday] }).expect(401);
+      await save(id, 'admin', [monday]).expect(200);
+    });
+
+    it('refuses wrong hours and keeps the saved ones', async () => {
+      const id = await createRestaurant('owner');
+      await save(id, 'owner', [monday]).expect(200);
+      for (const wrong of [
+        [monday, monday],
+        [{ ...monday, day_of_week: 7 }],
+        [{ ...monday, open_time: '25:00' }],
+        [{ ...monday, close_time: '11:00' }],
+        [{ day_of_week: 2, is_closed: false }],
+      ]) {
+        await save(id, 'owner', wrong).expect(400);
+      }
+      const rows = await AppDataSource.query(`SELECT day_of_week FROM opening_hours WHERE restaurant_id = $1`, [id]);
+      expect(rows).toEqual([{ day_of_week: 1 }]);
+    });
+  });
+
   describe('admin user status', () => {
     const setStatus = (actor: string, target: string, status: string) =>
       request(app).put(`/api/admin/users/${users[target].id}/status`).set(auth(actor)).send({ status });

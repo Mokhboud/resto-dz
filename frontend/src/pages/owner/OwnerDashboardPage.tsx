@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../api/client';
 import { useAuthStore } from '../../stores/authStore';
 
 export default function OwnerDashboardPage() {
   const { user } = useAuthStore();
+  const { t } = useTranslation();
 
   const { data: dashboardData } = useQuery({
     queryKey: ['owner-dashboard'],
@@ -87,6 +89,12 @@ const { data: restaurantsData } = useQuery({
                 className="inline-block mt-3 text-orange-600 hover:underline text-sm"
               >
                 View public page →
+              </Link>
+              <Link
+                to={`/restaurants/${restaurant.id}/hours`}
+                className="inline-block mt-3 ms-4 text-orange-600 hover:underline text-sm"
+              >
+                🕐 {t('hours.edit')}
               </Link>
             </div>
           ))}
