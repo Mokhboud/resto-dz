@@ -15,6 +15,10 @@ export const restaurantName = (restaurant: any, language: string): string => {
 export const wilayaName = (restaurant: any, language: string): string =>
   (language === 'ar' && restaurant.wilaya_name_ar) || restaurant.wilaya_name || '';
 
+/** True for the French sentence the first import gave to most restaurants */
+export const isStandardDescription = (description?: string | null): boolean =>
+  /^Restaurant [aà] .+ proposant une cuisine locale\.$/.test(description?.trim() ?? '');
+
 /** Locale used for dates */
 export const dateLocale = (language: string): string =>
   ({ ar: 'ar-DZ', fr: 'fr-FR', en: 'en-GB' })[language] ?? 'fr-FR';

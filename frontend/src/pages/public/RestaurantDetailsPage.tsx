@@ -9,7 +9,7 @@ import PhotoUpload from '../../components/restaurants/PhotoUpload';
 import { apiClient } from '../../api/client';
 import MenuDisplay from '../../components/menu/MenuDisplay';
 import { actionErrorKey } from '../../utils/actionErrors';
-import { dateLocale, localName, restaurantName, weekdayName, wilayaName } from '../../utils/localize';
+import { dateLocale, localName, restaurantName, weekdayName, wilayaName, isStandardDescription } from '../../utils/localize';
 
 const REPORT_REASONS = [
   'CLOSED',
@@ -240,7 +240,11 @@ export default function RestaurantDetailsPage() {
         {/* Description */}
         <div className="mt-4">
           {restaurant.description ? (
-            <p className="text-gray-700">{restaurant.description}</p>
+            <p className="text-gray-700" dir="auto">
+              {isStandardDescription(restaurant.description)
+                ? t('details.standardDescription', { wilaya: wilayaName(restaurant, i18n.language) })
+                : restaurant.description}
+            </p>
           ) : (
             <p className="text-gray-400 italic">
               {t('details.noDescription')}
