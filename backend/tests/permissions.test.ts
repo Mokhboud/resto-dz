@@ -97,6 +97,33 @@ describe('Permission edge cases', () => {
       expect(r.description).toBeNull();
       expect(r.address).toBe('1 Rue Didouche');
     });
+
+    it('leaves an unknown price empty instead of inventing one', async () => {
+      const restaurantId = await createRestaurant('owner');
+      const price = async () =>
+        (await AppDataSource.query(`SELECT price_level FROM restaurants WHERE id = $1`, [restaurantId]))[0].price_level;
+      const save = (price_level: number | null) =>
+        request(app).put(`/api/restaurants/${restaurantId}`).set(auth('owner')).send({ price_level }).expect(200);
+
+      expect(await price()).toBeNull();
+      await save(3);
+      expect(await price()).toBe(3);
+      await save(null);
+      expect(await price()).toBeNull();
+    });
+
+    it('drops the translated names only when the name really changes', async () => {
+      const restaurantId = await createRestaurant('owner');
+      await AppDataSource.query(`UPDATE restaurants SET name_ar = 'الكنوز', name_fr = 'Les Trésors' WHERE id = $1`, [restaurantId]);
+      const rename = async (name: string) => {
+        await request(app).put(`/api/restaurants/${restaurantId}`).set(auth('owner')).send({ name }).expect(200);
+        const [r] = await AppDataSource.query(`SELECT name_ar, name_fr FROM restaurants WHERE id = $1`, [restaurantId]);
+        return r;
+      };
+
+      expect(await rename(`Perm Test Restaurant ${stamp}`)).toEqual({ name_ar: 'الكنوز', name_fr: 'Les Trésors' });
+      expect(await rename('A Different Name')).toEqual({ name_ar: null, name_fr: null });
+    });
   });
 
   describe('admin user status', () => {

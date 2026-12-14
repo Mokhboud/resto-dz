@@ -14,6 +14,12 @@ class EmailService {
   private transporter: Transporter;
 
   constructor() {
+    // Automated tests must not contact the real mail server
+    if (process.env.NODE_ENV === 'test') {
+      this.transporter = nodemailer.createTransport({ jsonTransport: true });
+      return;
+    }
+
     // Configure based on environment
     const host = process.env.SMTP_HOST || 'smtp.gmail.com';
     const port = parseInt(process.env.SMTP_PORT || '587');
