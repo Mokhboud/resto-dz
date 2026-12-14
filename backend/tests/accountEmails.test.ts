@@ -8,9 +8,15 @@ import { setupTestDatabase, teardownTestDatabase } from './setup';
 describe('account emails', () => {
   const app = createApp();
   const email = `mailflow_${Date.now()}@example.com`;
-  const sent: { to: string; html: string }[] = [];
+  const sent: { to: string; subject: string; html: string }[] = [];
 
   const lastLink = () => new URL(sent[sent.length - 1].html.match(/href="([^"]+)"/)![1]);
+  const expectLanguage = (language: string, subject: string) => {
+    const mail = sent[sent.length - 1];
+    expect(mail.subject).toContain(subject);
+    expect(mail.html).toContain(`lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}"`);
+    expect(lastLink().searchParams.get('lang')).toBe(language);
+  };
   const waitForMail = async (count: number) => {
     for (let i = 0; i < 100 && sent.length < count; i++) await new Promise((r) => setTimeout(r, 50));
     expect(sent).toHaveLength(count);
@@ -34,9 +40,10 @@ describe('account emails', () => {
     await request(app)
       .post('/api/auth/register')
       // The sign-up form sends an empty phone when the field is left blank
-      .send({ firstName: 'Test', lastName: 'Mail', email, phone: '', password: 'StrongPass123!' })
+      .send({ firstName: 'Test', lastName: 'Mail', email, phone: '', password: 'StrongPass123!', language: 'ar' })
       .expect(201);
     await waitForMail(1);
+    expectLanguage('ar', 'تأكيد');
 
     const link = lastLink();
     expect(link.pathname).toBe('/verify-email');
@@ -46,8 +53,9 @@ describe('account emails', () => {
   });
 
   it('sets a new password with the link from the reset email', async () => {
-    await request(app).post('/api/auth/forgot-password').send({ email }).expect(200);
+    await request(app).post('/api/auth/forgot-password').send({ email, language: 'en' }).expect(200);
     await waitForMail(2);
+    expectLanguage('en', 'Reset your password');
 
     const link = lastLink();
     expect(link.pathname).toBe('/reset-password');
@@ -68,8 +76,10 @@ describe('account emails', () => {
   });
 
   it('answers the same way for an unknown address, without sending mail', async () => {
-    const known = await request(app).post('/api/auth/forgot-password').send({ email }).expect(200);
+    const known = await request(app).post('/api/auth/forgot-password').send({ email, language: 'xx' }).expect(200);
     await waitForMail(3);
+    // An unknown language falls back to French
+    expectLanguage('fr', 'mot de passe');
     const unknown = await request(app)
       .post('/api/auth/forgot-password')
       .send({ email: 'mailflow_nobody@example.com' })

@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import apiClient from './client';
 
 export interface LoginData {
@@ -20,7 +21,7 @@ export const authApi = {
   },
 
   async register(data: RegisterData) {
-    const response = await apiClient.post('/auth/register', data);
+    const response = await apiClient.post('/auth/register', { ...data, language: i18n.language });
     return response.data;
   },
 
@@ -30,7 +31,7 @@ export const authApi = {
   },
 
   async forgotPassword(email: string) {
-    const response = await apiClient.post('/auth/forgot-password', { email });
+    const response = await apiClient.post('/auth/forgot-password', { email, language: i18n.language });
     return response.data;
   },
 
