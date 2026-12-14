@@ -11,6 +11,10 @@ export const restaurantName = (restaurant: any, language: string): string => {
   return (!hasLatinLetters && restaurant.name_fr) || restaurant.name;
 };
 
+/** Where an owner goes after editing: the public page only exists for restaurants that are online */
+export const pageAfterEdit = (restaurant: any): string =>
+  restaurant.status === 'ACTIVE' ? `/restaurants/${restaurant.id}` : '/owner';
+
 /** Wilaya of a restaurant returned by the API */
 export const wilayaName = (restaurant: any, language: string): string =>
   (language === 'ar' && restaurant.wilaya_name_ar) || restaurant.wilaya_name || '';

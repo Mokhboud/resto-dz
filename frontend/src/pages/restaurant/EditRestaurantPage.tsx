@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
 import RestaurantForm, { toFormValues } from '../../components/restaurants/RestaurantForm';
 import { actionErrorKey } from '../../utils/actionErrors';
+import { pageAfterEdit } from '../../utils/localize';
 
 export default function EditRestaurantPage() {
   const { id } = useParams<{ id: string }>();
@@ -34,7 +35,7 @@ export default function EditRestaurantPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'restaurant-edit' });
-      setTimeout(() => navigate(`/restaurants/${id}`), 1500);
+      setTimeout(() => navigate(pageAfterEdit(restaurant)), 1500);
     },
   });
 
@@ -63,7 +64,7 @@ export default function EditRestaurantPage() {
       >
         <button
           type="button"
-          onClick={() => navigate(`/restaurants/${id}`)}
+          onClick={() => navigate(pageAfterEdit(restaurant))}
           className="px-6 py-3 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300"
         >
           {t('form.cancel')}
