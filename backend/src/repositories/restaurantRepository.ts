@@ -33,7 +33,7 @@ export class RestaurantRepository {
 
     let query = `
       SELECT DISTINCT 
-        r.id, r.name, r.slug, r.description, r.phone, r.address,
+        r.id, r.name, r.name_ar, r.name_fr, r.slug, r.description, r.phone, r.address,
         r.latitude, r.longitude, r.price_level, r.status, r.verified,
         r.created_at,
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
@@ -53,7 +53,7 @@ export class RestaurantRepository {
 
     if (search) {
       params.push(`%${search}%`);
-      query += ` AND (r.name ILIKE $${paramIndex} OR r.description ILIKE $${paramIndex})`;
+      query += ` AND (r.name ILIKE $${paramIndex} OR r.name_ar ILIKE $${paramIndex} OR r.name_fr ILIKE $${paramIndex} OR r.description ILIKE $${paramIndex})`;
       paramIndex++;
     }
 
@@ -101,7 +101,8 @@ export class RestaurantRepository {
       name: 'r.name ASC',
       review_count: 'review_count DESC',
     };
-    query += ` ORDER BY ${sortOptions[sort] || sortOptions.created_at}`;
+    // r.id breaks ties (imports share one created_at), so pages never repeat or skip rows
+    query += ` ORDER BY ${sortOptions[sort] || sortOptions.created_at}, r.id`;
 
     params.push(limit);
     query += ` LIMIT $${paramIndex}`;
@@ -124,7 +125,7 @@ export class RestaurantRepository {
 
     if (search) {
       countParams.push(`%${search}%`);
-      countQuery += ` AND (r.name ILIKE $${countParamIndex} OR r.description ILIKE $${countParamIndex})`;
+      countQuery += ` AND (r.name ILIKE $${countParamIndex} OR r.name_ar ILIKE $${countParamIndex} OR r.name_fr ILIKE $${countParamIndex} OR r.description ILIKE $${countParamIndex})`;
       countParamIndex++;
     }
     if (wilaya_id) {
@@ -234,7 +235,7 @@ export class RestaurantRepository {
   async findNearby(lat: number, lng: number, radiusKm: number = 5, limit: number = 20) {
     const restaurants = await AppDataSource.query(
       `SELECT 
-        r.id, r.name, r.slug, r.description, r.address,
+        r.id, r.name, r.name_ar, r.name_fr, r.slug, r.description, r.address,
         r.latitude, r.longitude, r.price_level, r.status, r.verified,
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         ST_Distance(r.location, ST_SetSRID(ST_MakePoint($1::double precision, $2::double precision), 4326)::geography) / 1000 as distance_km,

@@ -227,6 +227,10 @@ export default function RestaurantsPage() {
         </div>
       )}
 
+      {!nearbyMode && pagination && (
+        <p className="mb-4 font-medium text-gray-700">{t('list.count', { total: pagination.total })}</p>
+      )}
+
       {/* List view only */}
       {viewMode === 'list' && (
         <>

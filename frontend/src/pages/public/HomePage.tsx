@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { restaurantsApi } from '../../api/restaurants';
 import { useTranslation } from 'react-i18next';
-import { localName, wilayaName } from '../../utils/localize';
+import { localName, restaurantName, wilayaName } from '../../utils/localize';
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -142,7 +142,7 @@ export default function HomePage() {
               >
                 <div className="p-6">
                   <div className="flex items-start justify-between">
-                    <h3 className="font-bold text-lg">{restaurant.name}</h3>
+                    <h3 className="font-bold text-lg">{restaurantName(restaurant, i18n.language)}</h3>
                     {restaurant.verified && (
                       <span className="text-blue-500 text-sm">✓</span>
                     )}
@@ -174,7 +174,7 @@ export default function HomePage() {
                 to={`/restaurants/${restaurant.id}`}
                 className="bg-white border rounded-lg p-6 hover:shadow-lg transition"
               >
-                <h3 className="font-bold">{restaurant.name}</h3>
+                <h3 className="font-bold">{restaurantName(restaurant, i18n.language)}</h3>
                 <p className="text-sm text-gray-500">{wilayaName(restaurant, i18n.language)}</p>
                 <p className="text-sm text-gray-600 mt-2">
                   📏 {parseFloat(restaurant.distance_km || '0').toFixed(1)} km

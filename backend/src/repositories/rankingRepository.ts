@@ -72,6 +72,8 @@ export class RankingRepository {
         SELECT 
           r.id,
           r.name,
+          r.name_ar,
+          r.name_fr,
           r.slug,
           r.description,
           r.address,

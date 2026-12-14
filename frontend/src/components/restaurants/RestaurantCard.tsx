@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { wilayaName } from '../../utils/localize';
+import { restaurantName, wilayaName } from '../../utils/localize';
 
 interface RestaurantCardProps {
   restaurant: any;
@@ -27,7 +27,7 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="font-bold text-lg">{restaurant.name}</h2>
+          <h2 className="font-bold text-lg">{restaurantName(restaurant, i18n.language)}</h2>
           <div className="flex flex-col items-end gap-1">
             {restaurant.verified && <span className="text-blue-500 text-sm">✓</span>}
             {getVerificationBadge()}
@@ -46,9 +46,11 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
             ⭐ {parseFloat(restaurant.avg_rating || '0').toFixed(1)}
           </span>
           <span className="text-sm text-gray-500">({restaurant.review_count})</span>
-          <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
-            {restaurant.price_level === 1 ? '$' : restaurant.price_level === 2 ? '$$' : restaurant.price_level === 3 ? '$$$' : '$$$$'}
-          </span>
+          {restaurant.price_level && (
+            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+              {'$'.repeat(restaurant.price_level)}
+            </span>
+          )}
         </div>
       </div>
     </Link>

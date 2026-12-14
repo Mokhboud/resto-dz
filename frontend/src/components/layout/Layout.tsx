@@ -161,6 +161,17 @@ export default function Layout() {
       <footer className="bg-white border-t">
         <div className="max-w-7xl mx-auto px-4 py-8 text-center text-gray-500 text-sm">
           {t('footer.text')}
+          <p className="mt-2 text-xs">
+            {t('footer.mapData')}{' '}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              © OpenStreetMap
+            </a>
+          </p>
         </div>
       </footer>
     </div>
