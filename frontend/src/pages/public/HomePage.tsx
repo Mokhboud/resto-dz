@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { restaurantsApi } from '../../api/restaurants';
 import { useTranslation } from 'react-i18next';
+import { localName, wilayaName } from '../../utils/localize';
 
 export default function HomePage() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const { data: categoriesData } = useQuery({
     queryKey: ['categories'],
@@ -39,7 +40,7 @@ export default function HomePage() {
 
   const handleLocationSearch = () => {
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser');
+      alert(t('location.unsupported'));
       return;
     }
 
@@ -53,7 +54,7 @@ export default function HomePage() {
       (error) => {
         console.error('Geolocation error:', error);
         // Fallback to Alger on any error
-        alert('Using Alger as default location. You can search by wilaya instead.');
+        alert(t('location.fallback'));
         setUserLocation({ lat: 36.7538, lng: 3.0588 });
         navigate(`/restaurants?nearby=true&lat=36.7538&lng=3.0588`);
       },
@@ -116,9 +117,8 @@ export default function HomePage() {
             >
               <div className="text-3xl mb-2">{cat.icon}</div>
               <div className="font-semibold text-sm">
-                {localStorage.getItem('language') === 'ar' ? cat.name_ar : localStorage.getItem('language') === 'fr' ? cat.name_fr : cat.name_en}
+                {localName(cat, i18n.language)}
               </div>
-              <div className="text-xs text-gray-500">{cat.name_fr}</div>
             </Link>
           ))}
         </div>
@@ -147,7 +147,7 @@ export default function HomePage() {
                       <span className="text-blue-500 text-sm">✓</span>
                     )}
                   </div>
-                  <p className="text-sm text-gray-500 mt-1">{restaurant.wilaya_name}</p>
+                  <p className="text-sm text-gray-500 mt-1">{wilayaName(restaurant, i18n.language)}</p>
                   <div className="flex items-center gap-3 mt-3">
                     <span className="text-yellow-500 font-bold">
                       ⭐ {parseFloat(restaurant.avg_rating || '0').toFixed(1)}
@@ -166,7 +166,7 @@ export default function HomePage() {
       {/* Nearby Restaurants */}
       {userLocation && nearbyData && (
         <div className="max-w-7xl mx-auto px-4 py-12">
-          <h2 className="text-2xl font-bold mb-6">📍 Near You</h2>
+          <h2 className="text-2xl font-bold mb-6">📍 {t('list.nearYou')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {nearbyData.data?.map((restaurant: any) => (
               <Link
@@ -175,7 +175,7 @@ export default function HomePage() {
                 className="bg-white border rounded-lg p-6 hover:shadow-lg transition"
               >
                 <h3 className="font-bold">{restaurant.name}</h3>
-                <p className="text-sm text-gray-500">{restaurant.wilaya_name}</p>
+                <p className="text-sm text-gray-500">{wilayaName(restaurant, i18n.language)}</p>
                 <p className="text-sm text-gray-600 mt-2">
                   📏 {parseFloat(restaurant.distance_km || '0').toFixed(1)} km
                 </p>
@@ -200,7 +200,7 @@ export default function HomePage() {
                 to={`/restaurants?wilaya_id=${wilaya.id}`}
                 className="px-4 py-2 bg-gray-100 rounded-full text-sm hover:bg-orange-100 hover:text-orange-700 transition"
               >
-                {localStorage.getItem('language') === 'ar' ? wilaya.name_ar : localStorage.getItem('language') === 'fr' ? wilaya.name_fr : wilaya.name_en}
+                {localName(wilaya, i18n.language)}
               </Link>
             ))}
           </div>

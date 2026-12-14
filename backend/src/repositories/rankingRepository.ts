@@ -79,7 +79,7 @@ export class RankingRepository {
           r.longitude,
           r.price_level,
           r.verified,
-          w.name_fr as wilaya_name,
+          w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
           COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
           COUNT(rev.id) as review_count,
           CASE 
@@ -94,7 +94,7 @@ export class RankingRepository {
         LEFT JOIN wilayas w ON r.wilaya_id = w.id
         LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
         WHERE ${whereClause}
-        GROUP BY r.id, w.name_fr
+        GROUP BY r.id, w.name_fr, w.name_ar
       )
       SELECT 
         rs.*,

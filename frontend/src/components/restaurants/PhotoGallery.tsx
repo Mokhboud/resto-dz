@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
 
 interface PhotoGalleryProps {
@@ -8,6 +9,7 @@ interface PhotoGalleryProps {
 
 export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGalleryProps) {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
 
   const { data, isLoading } = useQuery({
     queryKey: ['restaurant-photos', restaurantId],
@@ -40,13 +42,13 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
   const photos = data?.data || [];
 
   if (isLoading) {
-    return <div className="text-center py-6 text-gray-500">Loading photos...</div>;
+    return <div className="text-center py-6 text-gray-500">{t('common.loading')}</div>;
   }
 
   if (photos.length === 0) {
     return (
       <div className="text-center py-6 text-gray-400">
-        📷 No photos yet
+        📷 {t('photos.empty')}
       </div>
     );
   }
@@ -57,13 +59,13 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
         <div key={photo.id} className="relative group bg-gray-100 rounded-lg overflow-hidden aspect-square">
           <img
             src={photo.url}
-            alt={photo.caption || 'Restaurant photo'}
+            alt={photo.caption || t('photos.alt')}
             className="w-full h-full object-cover"
           />
           
           {photo.is_cover && (
             <div className="absolute top-2 left-2 bg-orange-600 text-white text-xs px-2 py-1 rounded-full">
-              ★ Cover
+              ★ {t('photos.cover')}
             </div>
           )}
 
@@ -79,19 +81,19 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
                 <button
                   onClick={() => setCoverMutation.mutate(photo.id)}
                   className="bg-white text-orange-600 text-xs px-2 py-1 rounded-full hover:bg-orange-50"
-                  title="Set as cover"
+                  title={t('photos.setCover')}
                 >
                   ⭐
                 </button>
               )}
               <button
                 onClick={() => {
-                  if (confirm('Delete this photo?')) {
+                  if (confirm(t('photos.confirmDelete'))) {
                     deleteMutation.mutate(photo.id);
                   }
                 }}
                 className="bg-red-600 text-white text-xs px-2 py-1 rounded-full hover:bg-red-700"
-                title="Delete photo"
+                title={t('photos.delete')}
               >
                 🗑️
               </button>

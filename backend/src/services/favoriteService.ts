@@ -53,7 +53,7 @@ export class FavoriteService {
         f.restaurant_id,
         r.name, r.slug, r.description, r.address,
         r.latitude, r.longitude, r.price_level, r.status, r.verified,
-        w.name_fr as wilaya_name,
+        w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         f.created_at as favorited_at,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
         COUNT(rev.id) as review_count
@@ -62,7 +62,7 @@ export class FavoriteService {
       LEFT JOIN wilayas w ON r.wilaya_id = w.id
       LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
       WHERE f.user_id = $1 AND r.deleted_at IS NULL
-      GROUP BY f.restaurant_id, r.id, w.name_fr, f.created_at
+      GROUP BY f.restaurant_id, r.id, w.name_fr, w.name_ar, f.created_at
       ORDER BY f.created_at DESC
       LIMIT $2 OFFSET $3`,
       [userId, limit, offset]

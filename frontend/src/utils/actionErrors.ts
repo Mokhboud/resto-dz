@@ -1,0 +1,22 @@
+const KEYS: Record<string, string> = {
+  AUTHENTICATION_REQUIRED: 'errors.loginRequired',
+  INVALID_TOKEN: 'errors.loginRequired',
+  INSUFFICIENT_PERMISSIONS: 'errors.notAllowed',
+  CANNOT_REVIEW_OWN_RESTAURANT: 'errors.ownRestaurant',
+  REVIEW_ALREADY_EXISTS: 'errors.alreadyReviewed',
+  ALREADY_OWNER: 'errors.alreadyOwner',
+  DUPLICATE_CLAIM: 'errors.duplicateClaim',
+  RESTAURANT_NOT_FOUND: 'errors.restaurantNotFound',
+  NOT_FOUND: 'errors.restaurantNotFound',
+  INVALID_FILE_TYPE: 'photos.invalidType',
+};
+
+/** Translation key for an error returned when a visitor sends something */
+export const actionErrorKey = (err: any): string => {
+  const data = err?.response?.data;
+  if (err?.response?.status === 429) return 'auth.tooManyRequests';
+  if (data?.errorCode === 'VALIDATION_ERROR' && data.details?.[0]?.path?.[0] === 'phone') {
+    return 'errors.claimPhone';
+  }
+  return KEYS[data?.errorCode] ?? 'auth.genericError';
+};

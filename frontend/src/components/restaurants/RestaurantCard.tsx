@@ -1,19 +1,23 @@
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { wilayaName } from '../../utils/localize';
 
 interface RestaurantCardProps {
   restaurant: any;
 }
 
 export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
+  const { t, i18n } = useTranslation();
+
   const getVerificationBadge = () => {
     const status = restaurant.verification_status || 'UNVERIFIED';
     if (status === 'VERIFIED') {
-      return <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">🟢 Vérifié</span>;
+      return <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">🟢 {t('status.verified')}</span>;
     }
     if (status === 'CLAIMED') {
-      return <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">🔵 Revendiqué</span>;
+      return <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">🔵 {t('status.claimed')}</span>;
     }
-    return <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">🟡 Non vérifié</span>;
+    return <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">🟡 {t('status.unverified')}</span>;
   };
 
   return (
@@ -30,7 +34,7 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
           </div>
         </div>
         <p className="text-sm text-gray-500 mt-1">
-          {restaurant.wilaya_name} • {restaurant.address || 'Adresse à confirmer'}
+          {wilayaName(restaurant, i18n.language)} • {restaurant.address || t('details.addressUnknown')}
         </p>
         {restaurant.distance_km && (
           <p className="text-sm text-green-600 mt-1">

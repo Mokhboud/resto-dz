@@ -2,6 +2,7 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import { useTranslation } from 'react-i18next';
 
 // Fix default marker icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -26,6 +27,7 @@ export default function RestaurantMap({
   zoom = 12,
   height = '400px',
 }: RestaurantMapProps) {
+  const { t } = useTranslation();
   const validRestaurants = restaurants.filter((r) => r.latitude && r.longitude);
 
   return (
@@ -54,7 +56,7 @@ export default function RestaurantMap({
                 </Link>
                 <p className="text-xs text-gray-600 mt-1">{restaurant.address}</p>
                 <p className="text-xs mt-1">
-                  ⭐ {parseFloat(restaurant.avg_rating || '0').toFixed(1)} ({restaurant.review_count} reviews)
+                  ⭐ {parseFloat(restaurant.avg_rating || '0').toFixed(1)} ({t('reviews.count', { n: restaurant.review_count })})
                 </p>
                 <a
                   href={`https://www.openstreetmap.org/directions?from=&to=${restaurant.latitude},${restaurant.longitude}`}
@@ -62,7 +64,7 @@ export default function RestaurantMap({
                   rel="noopener noreferrer"
                   className="text-xs text-blue-600 hover:underline mt-1 inline-block"
                 >
-                  🚗 Get Directions
+                  🚗 {t('details.directions')}
                 </a>
               </div>
             </Popup>

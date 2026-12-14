@@ -1,0 +1,21 @@
+/** Name of a wilaya, category or cuisine in the current language */
+export const localName = (item: any, language: string): string => {
+  if (!item) return '';
+  return item[`name_${language}`] || item.name_fr || item.name_en || '';
+};
+
+/** Wilaya of a restaurant returned by the API */
+export const wilayaName = (restaurant: any, language: string): string =>
+  (language === 'ar' && restaurant.wilaya_name_ar) || restaurant.wilaya_name || '';
+
+/** Locale used for dates */
+export const dateLocale = (language: string): string =>
+  ({ ar: 'ar-DZ', fr: 'fr-FR', en: 'en-GB' })[language] ?? 'fr-FR';
+
+/** Weekday name, where 0 is Sunday as stored in opening_hours */
+export const weekdayName = (day: number, language: string): string =>
+  // 4 January 1970 was a Sunday
+  new Date(Date.UTC(1970, 0, 4 + day)).toLocaleDateString(dateLocale(language), {
+    weekday: 'long',
+    timeZone: 'UTC',
+  });
