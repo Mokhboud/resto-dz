@@ -65,7 +65,7 @@ export class OwnerDashboardService {
 
     const restaurants = await AppDataSource.query(
       `SELECT 
-        r.id, r.name, r.slug, r.description, r.address,
+        r.id, r.name, r.name_ar, r.name_fr, r.slug, r.description, r.address,
         r.status, r.verified, r.created_at,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
         COUNT(rev.id) as review_count,

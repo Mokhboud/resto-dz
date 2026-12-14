@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../api/client';
 import { actionErrorKey } from '../../utils/actionErrors';
-import { restaurantName, weekdayName } from '../../utils/localize';
+import { pageAfterEdit, restaurantName, weekdayName } from '../../utils/localize';
 
 type DayState = 'unknown' | 'open' | 'closed';
 interface Day {
@@ -28,10 +28,11 @@ const toDays = (rows: any[]): Day[] =>
 const isComplete = (day: Day) =>
   day.state !== 'open' || (!!day.open && !!day.close && day.open !== day.close);
 
-function HoursForm({ restaurantId, initialDays }: { restaurantId: string; initialDays: Day[] }) {
+function HoursForm({ restaurant }: { restaurant: any }) {
+  const restaurantId: string = restaurant.id;
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const [days, setDays] = useState(initialDays);
+  const [days, setDays] = useState(() => toDays(restaurant.opening_hours ?? []));
   const [showIncomplete, setShowIncomplete] = useState(false);
 
   const saveMutation = useMutation({
@@ -140,10 +141,10 @@ function HoursForm({ restaurantId, initialDays }: { restaurantId: string; initia
           {saveMutation.isPending ? t('form.saving') : t('hours.save')}
         </button>
         <Link
-          to={`/restaurants/${restaurantId}`}
+          to={pageAfterEdit(restaurant)}
           className="px-6 py-3 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300"
         >
-          {t('hours.back')}
+          {t(restaurant.status === 'ACTIVE' ? 'hours.back' : 'nav.ownerDashboard')}
         </Link>
       </div>
     </form>
@@ -175,11 +176,7 @@ export default function OpeningHoursPage() {
     <div className="max-w-3xl mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">{t('restaurant.hours')}</h1>
       <p className="text-gray-500 mb-8" dir="auto">{restaurantName(restaurant, i18n.language)}</p>
-      <HoursForm
-        key={restaurant.id}
-        restaurantId={restaurant.id}
-        initialDays={toDays(restaurant.opening_hours ?? [])}
-      />
+      <HoursForm key={restaurant.id} restaurant={restaurant} />
     </div>
   );
 }
