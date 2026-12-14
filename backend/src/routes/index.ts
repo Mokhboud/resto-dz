@@ -121,6 +121,7 @@ router.get('/restaurants/:id', restaurantController.getRestaurantById.bind(resta
 // Restaurant management routes
 router.post('/restaurants', authenticate, writeRateLimiter, restaurantManagementController.createRestaurant.bind(restaurantManagementController));
 router.put('/restaurants/:id', authenticate, restaurantManagementController.updateRestaurant.bind(restaurantManagementController));
+router.put('/restaurants/:id/hours', authenticate, restaurantManagementController.updateOpeningHours.bind(restaurantManagementController));
 router.delete('/restaurants/:id', authenticate, restaurantManagementController.deleteRestaurant.bind(restaurantManagementController));
 router.post('/restaurants/:id/claim', authenticate, writeRateLimiter, restaurantManagementController.submitClaim.bind(restaurantManagementController));
 

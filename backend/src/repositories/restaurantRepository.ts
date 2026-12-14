@@ -1,5 +1,13 @@
 import { AppDataSource, Queryable, queryRows } from '../config/database';
 
+export interface OpeningHoursInput {
+  /** 0 is Sunday */
+  day_of_week: number;
+  is_closed: boolean;
+  open_time?: string;
+  close_time?: string;
+}
+
 export class RestaurantRepository {
   /**
    * Get all restaurants with filters and pagination
@@ -353,6 +361,33 @@ export class RestaurantRepository {
     }
 
     return result[0] || null;
+  }
+
+  /**
+   * Replace all opening hours. Run inside a transaction.
+   */
+  async replaceOpeningHours(id: string, hours: OpeningHoursInput[], db: Queryable) {
+    // Locks the restaurant so that two saves at once can't both insert their rows
+    await db.query(`SELECT id FROM restaurants WHERE id = $1 FOR UPDATE`, [id]);
+    await db.query(`DELETE FROM opening_hours WHERE restaurant_id = $1`, [id]);
+    for (const day of hours) {
+      await db.query(
+        `INSERT INTO opening_hours (restaurant_id, day_of_week, open_time, close_time, is_closed)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          id,
+          day.day_of_week,
+          day.is_closed ? null : day.open_time,
+          day.is_closed ? null : day.close_time,
+          day.is_closed,
+        ]
+      );
+    }
+    return db.query(
+      `SELECT day_of_week, open_time, close_time, is_closed
+       FROM opening_hours WHERE restaurant_id = $1 ORDER BY day_of_week`,
+      [id]
+    );
   }
 
   /**

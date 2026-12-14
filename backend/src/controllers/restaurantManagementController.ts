@@ -122,6 +122,65 @@ export class RestaurantManagementController {
   }
 
   /**
+   * PUT /api/restaurants/:id/hours
+   */
+  async updateOpeningHours(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+      const schema = z.object({
+        hours: z
+          .array(
+            z
+              .object({
+                day_of_week: z.number().int().min(0).max(6), // 0 is Sunday
+                is_closed: z.boolean(),
+                // Closing earlier than opening means after midnight
+                open_time: time.optional(),
+                close_time: time.optional(),
+              })
+              .refine((d) => d.is_closed || (d.open_time && d.close_time && d.open_time !== d.close_time), {
+                message: 'An open day needs two different times',
+              })
+          )
+          .max(7)
+          .refine((days) => new Set(days.map((d) => d.day_of_week)).size === days.length, {
+            message: 'Each day can be given only once',
+          }),
+      });
+
+      const { hours } = schema.parse(req.body);
+      const userId = req.user?.userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Authentication required',
+          errorCode: 'AUTHENTICATION_REQUIRED',
+        });
+      }
+
+      const saved = await this.managementService.updateOpeningHours(
+        req.params.id,
+        userId,
+        req.user?.roles || [],
+        hours
+      );
+
+      res.json({ success: true, data: saved, message: 'Opening hours updated successfully' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation error',
+          errorCode: 'VALIDATION_ERROR',
+          details: error.errors,
+        });
+      }
+      next(error);
+    }
+  }
+
+  /**
    * DELETE /api/restaurants/:id
    */
   async deleteRestaurant(req: AuthRequest, res: Response, next: NextFunction) {
