@@ -10,6 +10,71 @@ const siteUrl = () =>
       : 'http://localhost:5173')
   ).replace(/\/+$/, '');
 
+export const EMAIL_LANGUAGES = ['fr', 'ar', 'en'] as const;
+export type EmailLanguage = (typeof EMAIL_LANGUAGES)[number];
+
+type EmailText = Record<'subject' | 'title' | 'intro' | 'button' | 'expires' | 'ignore', string>;
+
+const TEXTS: Record<EmailLanguage, { hello: string; verify: EmailText; reset: EmailText }> = {
+  fr: {
+    hello: 'Bonjour',
+    verify: {
+      subject: 'Confirmez votre adresse e-mail - Resto DZ',
+      title: 'Bienvenue sur Resto DZ !',
+      intro: 'Confirmez votre adresse e-mail pour terminer votre inscription.',
+      button: 'Confirmer mon adresse',
+      expires: 'Ce lien est valable 24 heures.',
+      ignore: 'Si vous n’avez pas créé ce compte, ignorez cet e-mail.',
+    },
+    reset: {
+      subject: 'Réinitialisez votre mot de passe - Resto DZ',
+      title: 'Nouveau mot de passe',
+      intro: 'Vous avez demandé à changer votre mot de passe. Cliquez sur le bouton pour en choisir un nouveau.',
+      button: 'Choisir un mot de passe',
+      expires: 'Ce lien est valable 1 heure.',
+      ignore: 'Si vous n’avez rien demandé, ignorez cet e-mail. Votre mot de passe ne change pas.',
+    },
+  },
+  ar: {
+    hello: 'مرحبًا',
+    verify: {
+      subject: 'تأكيد بريدك الإلكتروني - Resto DZ',
+      title: 'أهلًا بك في دليل مطاعم الجزائر!',
+      intro: 'أكّد بريدك الإلكتروني لإكمال تسجيلك.',
+      button: 'تأكيد البريد الإلكتروني',
+      expires: 'هذا الرابط صالح لمدة 24 ساعة.',
+      ignore: 'إذا لم تنشئ هذا الحساب، فتجاهل هذه الرسالة.',
+    },
+    reset: {
+      subject: 'إعادة تعيين كلمة المرور - Resto DZ',
+      title: 'كلمة مرور جديدة',
+      intro: 'لقد طلبت تغيير كلمة المرور. اضغط على الزر لاختيار كلمة مرور جديدة.',
+      button: 'اختيار كلمة المرور',
+      expires: 'هذا الرابط صالح لمدة ساعة واحدة.',
+      ignore: 'إذا لم تطلب ذلك، فتجاهل هذه الرسالة. لن تتغير كلمة المرور.',
+    },
+  },
+  en: {
+    hello: 'Hello',
+    verify: {
+      subject: 'Confirm your email address - Resto DZ',
+      title: 'Welcome to Resto DZ!',
+      intro: 'Confirm your email address to complete your registration.',
+      button: 'Confirm my address',
+      expires: 'This link works for 24 hours.',
+      ignore: 'If you did not create this account, ignore this email.',
+    },
+    reset: {
+      subject: 'Reset your password - Resto DZ',
+      title: 'New password',
+      intro: 'You asked to change your password. Click the button to choose a new one.',
+      button: 'Choose a password',
+      expires: 'This link works for 1 hour.',
+      ignore: 'If you did not ask for this, ignore this email. Your password stays the same.',
+    },
+  },
+};
+
 class EmailService {
   private transporter: Transporter;
 
@@ -41,51 +106,44 @@ class EmailService {
   /**
    * Send verification email
    */
-  async sendVerificationEmail(to: string, firstName: string, token: string) {
-    const verificationUrl = `${siteUrl()}/verify-email?token=${token}`;
-
-    return this.sendMail({
-      to,
-      subject: 'Verify your email — Resto DZ',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h1 style="color: #ea580c;">🇩🇿 Resto DZ</h1>
-          <h2>Welcome, ${escapeHtml(firstName)}!</h2>
-          <p>Please verify your email address to complete your registration.</p>
-          <a href="${verificationUrl}" 
-             style="display: inline-block; background: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 16px 0;">
-            Verify Email
-          </a>
-          <p style="color: #666;">This link will expire in 24 hours.</p>
-          <hr style="border: 1px solid #eee; margin: 24px 0;">
-          <p style="color: #999; font-size: 12px;">If you didn't create this account, please ignore this email.</p>
-        </div>
-      `,
-    });
+  async sendVerificationEmail(to: string, firstName: string, token: string, language: EmailLanguage = 'fr') {
+    return this.sendAccountEmail(to, firstName, 'verify', `/verify-email?token=${token}`, language);
   }
 
   /**
    * Send password reset email
    */
-  async sendPasswordResetEmail(to: string, firstName: string, token: string) {
-    const resetUrl = `${siteUrl()}/reset-password?token=${token}`;
+  async sendPasswordResetEmail(to: string, firstName: string, token: string, language: EmailLanguage = 'fr') {
+    return this.sendAccountEmail(to, firstName, 'reset', `/reset-password?token=${token}`, language);
+  }
+
+  private async sendAccountEmail(
+    to: string,
+    firstName: string,
+    kind: 'verify' | 'reset',
+    path: string,
+    language: EmailLanguage
+  ) {
+    const text = TEXTS[language][kind];
+    // The page opens in the language of the email, even in another browser
+    const url = `${siteUrl()}${path}&lang=${language}`;
 
     return this.sendMail({
       to,
-      subject: 'Reset your password — Resto DZ',
+      subject: text.subject,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <div lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: ${language === 'ar' ? 'right' : 'left'};">
           <h1 style="color: #ea580c;">🇩🇿 Resto DZ</h1>
-          <h2>Password Reset Request</h2>
-          <p>Hello ${escapeHtml(firstName)},</p>
-          <p>We received a request to reset your password.</p>
-          <a href="${resetUrl}" 
+          <h2>${text.title}</h2>
+          <p>${TEXTS[language].hello} <bdi>${escapeHtml(firstName)}</bdi>${language === 'ar' ? '،' : ','}</p>
+          <p>${text.intro}</p>
+          <a href="${url}"
              style="display: inline-block; background: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 16px 0;">
-            Reset Password
+            ${text.button}
           </a>
-          <p style="color: #666;">This link will expire in 1 hour.</p>
+          <p style="color: #666;">${text.expires}</p>
           <hr style="border: 1px solid #eee; margin: 24px 0;">
-          <p style="color: #999; font-size: 12px;">If you didn't request this, please ignore this email.</p>
+          <p style="color: #999; font-size: 12px;">${text.ignore}</p>
         </div>
       `,
     });

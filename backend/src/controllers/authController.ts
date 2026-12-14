@@ -4,6 +4,10 @@ import { AppError } from '../middleware/errorHandler';
 import { AuthRequest } from '../middleware/auth';
 import { validatePasswordStrength } from '../utils/passwordValidator';
 import { z } from 'zod';
+import { EMAIL_LANGUAGES } from '../services/emailService';
+
+// Language of the email. A missing or unknown one must not block the request.
+const emailLanguage = z.enum(EMAIL_LANGUAGES).catch('fr');
 
 export class AuthController {
   private authService: AuthService;
@@ -28,6 +32,7 @@ export class AuthController {
           z.string().trim().min(8).max(20).optional()
         ),
         password: z.string().min(8).max(100),
+        language: emailLanguage,
       });
 
       const validated = registerSchema.parse(req.body);
@@ -49,6 +54,7 @@ export class AuthController {
         email: validated.email,
         phone: validated.phone,
         password: validated.password,
+        language: validated.language,
       });
 
       res.status(201).json({
@@ -211,10 +217,11 @@ export class AuthController {
     try {
       const schema = z.object({
         email: z.string().email(),
+        language: emailLanguage,
       });
 
       const validated = schema.parse(req.body);
-      const result = await this.authService.requestPasswordReset(validated.email);
+      const result = await this.authService.requestPasswordReset(validated.email, validated.language);
 
       res.json({
         success: true,
@@ -292,7 +299,7 @@ export class AuthController {
         });
       }
 
-      const result = await this.authService.sendVerificationEmail(userId);
+      const result = await this.authService.sendVerificationEmail(userId, emailLanguage.parse(req.body?.language));
 
       res.json({
         success: true,

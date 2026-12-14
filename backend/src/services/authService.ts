@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 import { logger } from '../config/logger';
 import crypto from 'crypto';
 import xss from 'xss';
-import { emailService } from './emailService';
+import { emailService, type EmailLanguage } from './emailService';
 import { AppDataSource, queryRows } from '../config/database';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -78,6 +78,7 @@ export class AuthService {
     email: string;
     phone?: string;
     password: string;
+    language?: EmailLanguage;
   }) {
     const { firstName, lastName, email, phone, password } = userData;
 
@@ -114,7 +115,7 @@ export class AuthService {
     const refreshToken = await this.generateRefreshToken(user.id);
 
     // Send verification email (non-blocking)
-    this.sendVerificationEmail(user.id).catch(err => 
+    this.sendVerificationEmail(user.id, userData.language).catch(err => 
       logger.error(`Failed to send verification email: ${err}`)
     );
 
@@ -308,7 +309,7 @@ export class AuthService {
   /**
    * Generate email verification token and send email
    */
-  async sendVerificationEmail(userId: string) {
+  async sendVerificationEmail(userId: string, language?: EmailLanguage) {
     const token = crypto.randomBytes(32).toString('hex');
     const expires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
@@ -319,7 +320,7 @@ export class AuthService {
 
     const user = await this.userRepository.findById(userId);
     if (user) {
-      await emailService.sendVerificationEmail(user.email, user.first_name, token);
+      await emailService.sendVerificationEmail(user.email, user.first_name, token, language);
     }
 
     return { message: 'Verification email sent' };
@@ -353,7 +354,7 @@ export class AuthService {
   /**
    * Request password reset
    */
-  async requestPasswordReset(email: string) {
+  async requestPasswordReset(email: string, language?: EmailLanguage) {
     const normalizedEmail = email.toLowerCase().trim();
     const user = await this.userRepository.findByEmail(normalizedEmail);
 
@@ -372,7 +373,7 @@ export class AuthService {
 
     // Not awaited: a slower answer would reveal that the account exists.
     // sendPasswordResetEmail logs its own failures and never rejects.
-    void emailService.sendPasswordResetEmail(user.email, user.first_name, token);
+    void emailService.sendPasswordResetEmail(user.email, user.first_name, token, language);
 
     return { message: 'If the email exists, a reset link has been sent' };
   }
