@@ -86,6 +86,9 @@ router.get('/admin/restaurant-reports', authenticate, authorize('ADMIN', 'SUPER_
 router.get('/restaurants/:id/menu', menuController.getMenu.bind(menuController));
 router.post('/restaurants/:id/menu/categories', authenticate, menuController.createCategory.bind(menuController));
 router.post('/restaurants/:id/menu/items', authenticate, menuController.createItem.bind(menuController));
+router.get('/owner/restaurants/:id/menu', authenticate, menuController.getMenuForOwner.bind(menuController));
+router.put('/menu/categories/:id', authenticate, menuController.updateCategory.bind(menuController));
+router.put('/menu/items/:id', authenticate, menuController.updateItem.bind(menuController));
 router.delete('/menu/categories/:id', authenticate, menuController.deleteCategory.bind(menuController));
 router.delete('/menu/items/:id', authenticate, menuController.deleteItem.bind(menuController));
 

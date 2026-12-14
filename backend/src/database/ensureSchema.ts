@@ -31,6 +31,43 @@ async function applySchema(db: EntityManager): Promise<void> {
   await db.query(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id)`);
   await db.query(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires_at ON refresh_tokens(expires_at)`);
 
+  // Restaurant menus
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS menu_categories (
+      id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+      restaurant_id uuid REFERENCES restaurants(id) ON DELETE CASCADE,
+      name varchar(100) NOT NULL,
+      name_ar varchar(100),
+      display_order int DEFAULT 0,
+      is_active boolean DEFAULT true,
+      created_at timestamp DEFAULT CURRENT_TIMESTAMP,
+      updated_at timestamp DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS menu_items (
+      id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+      restaurant_id uuid REFERENCES restaurants(id) ON DELETE CASCADE,
+      category_id uuid REFERENCES menu_categories(id) ON DELETE CASCADE,
+      name varchar(200) NOT NULL,
+      name_ar varchar(200),
+      description text,
+      description_ar text,
+      price decimal(10,2),
+      image_url varchar(500),
+      is_available boolean DEFAULT true,
+      is_popular boolean DEFAULT false,
+      is_spicy boolean DEFAULT false,
+      is_vegetarian boolean DEFAULT false,
+      display_order int DEFAULT 0,
+      created_at timestamp DEFAULT CURRENT_TIMESTAMP,
+      updated_at timestamp DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_menu_categories_restaurant ON menu_categories(restaurant_id)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_menu_items_restaurant ON menu_items(restaurant_id)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_menu_items_category ON menu_items(category_id)`);
+
   // Shared rate-limit counters, so limits survive restarts and deploys
   await db.query(`
     CREATE TABLE IF NOT EXISTS rate_limits (
