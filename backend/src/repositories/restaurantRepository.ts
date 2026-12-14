@@ -294,7 +294,7 @@ export class RestaurantRepository {
         data.commune_id || null,
         data.latitude || null,
         data.longitude || null,
-        data.price_level || 1,
+        data.price_level || null,
         data.owner_id,
       ]
     );
@@ -327,6 +327,14 @@ export class RestaurantRepository {
       if (data[field] !== undefined) {
         updates.push(`${field} = $${paramIndex}`);
         params.push(data[field]);
+        if (field === 'name') {
+          // The imported Arabic and French names belong to the old name
+          for (const translated of ['name_ar', 'name_fr']) {
+            updates.push(
+              `${translated} = CASE WHEN name IS DISTINCT FROM $${paramIndex}::varchar THEN NULL ELSE ${translated} END`
+            );
+          }
+        }
         paramIndex++;
       }
     }

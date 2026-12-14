@@ -81,7 +81,7 @@ export class RestaurantManagementController {
         commune_id: z.number().int().positive().optional(),
         latitude: z.number().min(-90).max(90).optional(),
         longitude: z.number().min(-180).max(180).optional(),
-        price_level: z.number().int().min(1).max(5).optional(),
+        price_level: z.number().int().min(1).max(5).nullable().optional(),
       });
 
       const validated = schema.parse(req.body);

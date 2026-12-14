@@ -15,8 +15,11 @@ const KEYS: Record<string, string> = {
 export const actionErrorKey = (err: any): string => {
   const data = err?.response?.data;
   if (err?.response?.status === 429) return 'auth.tooManyRequests';
-  if (data?.errorCode === 'VALIDATION_ERROR' && data.details?.[0]?.path?.[0] === 'phone') {
-    return 'errors.claimPhone';
+  if (data?.errorCode === 'VALIDATION_ERROR') {
+    const field = data.details?.[0]?.path?.[0];
+    if (field === 'phone' || field === 'secondary_phone') return 'errors.claimPhone';
+    if (field === 'email') return 'auth.invalidEmail';
+    return 'form.checkFields';
   }
   return KEYS[data?.errorCode] ?? 'auth.genericError';
 };
