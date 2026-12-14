@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
 import { RestaurantRepository } from '../repositories/restaurantRepository';
 
@@ -10,24 +10,32 @@ export class MenuService {
   }
 
   /**
+   * Menu as its owner edits it: also has the dishes hidden from visitors
+   */
+  async getMenuForOwner(restaurantId: string, userId: string, userRoles: string[]) {
+    await this.checkOwnership(restaurantId, userId, userRoles);
+    return this.getRestaurantMenu(restaurantId, true);
+  }
+
+  /**
    * Get full menu for a restaurant
    */
-  async getRestaurantMenu(restaurantId: string) {
+  async getRestaurantMenu(restaurantId: string, includeHidden = false) {
     const categories = await AppDataSource.query(
       `SELECT id, name, name_ar, display_order, is_active
        FROM menu_categories
-       WHERE restaurant_id = $1 AND is_active = true
-       ORDER BY display_order ASC`,
-      [restaurantId]
+       WHERE restaurant_id = $1 AND (is_active = true OR $2)
+       ORDER BY display_order, created_at, id`,
+      [restaurantId, includeHidden]
     );
 
     const items = await AppDataSource.query(
       `SELECT id, category_id, name, name_ar, description, price, 
               is_available, is_popular, is_spicy, is_vegetarian, display_order
        FROM menu_items
-       WHERE restaurant_id = $1 AND is_available = true
-       ORDER BY display_order ASC`,
-      [restaurantId]
+       WHERE restaurant_id = $1 AND (is_available = true OR $2)
+       ORDER BY display_order, created_at, id`,
+      [restaurantId, includeHidden]
     );
 
     // Group items by category
@@ -42,14 +50,15 @@ export class MenuService {
   /**
    * Create menu category
    */
-  async createCategory(restaurantId: string, userId: string, userRoles: string[], data: { name: string; name_ar?: string; display_order?: number }) {
+  async createCategory(restaurantId: string, userId: string, userRoles: string[], data: { name: string; name_ar?: string | null; display_order?: number }) {
     await this.checkOwnership(restaurantId, userId, userRoles);
 
     const result = await AppDataSource.query(
       `INSERT INTO menu_categories (restaurant_id, name, name_ar, display_order)
-       VALUES ($1, $2, $3, $4)
+       VALUES ($1, $2, $3, COALESCE($4::int, (SELECT MAX(display_order) + 1 FROM menu_categories WHERE restaurant_id = $1), 0))
        RETURNING id, name, name_ar, display_order`,
-      [restaurantId, data.name, data.name_ar || null, data.display_order || 0]
+      // Without an order, the new section goes last
+      [restaurantId, data.name, data.name_ar || null, data.display_order ?? null]
     );
     return result[0];
   }
@@ -72,7 +81,8 @@ export class MenuService {
 
     const result = await AppDataSource.query(
       `INSERT INTO menu_items (restaurant_id, category_id, name, name_ar, description, price, is_available, is_popular, is_spicy, is_vegetarian, display_order)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+               COALESCE($11::int, (SELECT MAX(display_order) + 1 FROM menu_items WHERE category_id = $2), 0))
        RETURNING id, name, price, is_available`,
       [
         restaurantId,
@@ -80,15 +90,63 @@ export class MenuService {
         data.name,
         data.name_ar || null,
         data.description || null,
-        data.price || null,
+        data.price ?? null,
         data.is_available !== false,
         data.is_popular || false,
         data.is_spicy || false,
         data.is_vegetarian || false,
-        data.display_order || 0,
+        data.display_order ?? null,
       ]
     );
     return result[0];
+  }
+
+  /**
+   * Update a menu category. Fields left out stay unchanged.
+   */
+  async updateCategory(categoryId: string, userId: string, userRoles: string[], data: any) {
+    return this.update('menu_categories', 'CATEGORY_NOT_FOUND', ['name', 'name_ar'], categoryId, userId, userRoles, data);
+  }
+
+  /**
+   * Update a menu item. Fields left out stay unchanged.
+   */
+  async updateItem(itemId: string, userId: string, userRoles: string[], data: any) {
+    const fields = [
+      'name', 'name_ar', 'description', 'price',
+      'is_available', 'is_popular', 'is_spicy', 'is_vegetarian',
+    ];
+    return this.update('menu_items', 'ITEM_NOT_FOUND', fields, itemId, userId, userRoles, data);
+  }
+
+  /** The table and field names come from the code above, never from the request */
+  private async update(
+    table: 'menu_categories' | 'menu_items',
+    notFoundCode: string,
+    fields: string[],
+    id: string,
+    userId: string,
+    userRoles: string[],
+    data: any
+  ) {
+    const rows = await AppDataSource.query(`SELECT restaurant_id FROM ${table} WHERE id = $1`, [id]);
+    if (!rows[0]) {
+      throw new AppError(404, 'Not found', notFoundCode);
+    }
+    await this.checkOwnership(rows[0].restaurant_id, userId, userRoles);
+
+    const changed = fields.filter((field) => data[field] !== undefined);
+    if (changed.length === 0) {
+      throw new AppError(400, 'No valid fields to update', 'NO_FIELDS_TO_UPDATE');
+    }
+    const updated = await queryRows(
+      AppDataSource,
+      `UPDATE ${table}
+       SET ${changed.map((field, i) => `${field} = $${i + 2}`).join(', ')}, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1 RETURNING *`,
+      [id, ...changed.map((field) => data[field])]
+    );
+    return updated[0];
   }
 
   /**

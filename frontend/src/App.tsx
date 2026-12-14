@@ -27,6 +27,8 @@ const EditRestaurantPage = lazy(() => import('./pages/restaurant/EditRestaurantP
 
 const OpeningHoursPage = lazy(() => import('./pages/restaurant/OpeningHoursPage'));
 
+const EditMenuPage = lazy(() => import('./pages/restaurant/EditMenuPage'));
+
 const STAFF = ['ADMIN', 'SUPER_ADMIN', 'MODERATOR'];
 const ADMINS = ['ADMIN', 'SUPER_ADMIN'];
 const OWNERS = ['RESTAURANT_OWNER', 'RESTAURANT_MANAGER', 'ADMIN', 'SUPER_ADMIN'];
@@ -49,6 +51,7 @@ function App() {
             <Route path="restaurants" element={<RestaurantsPage />} />
             <Route path="add-restaurant" element={<RequireAuth><AddRestaurantPage /></RequireAuth>} />
             <Route path="restaurants/:id/edit" element={<RequireAuth><EditRestaurantPage /></RequireAuth>} />
+            <Route path="restaurants/:id/menu" element={<RequireAuth><EditMenuPage /></RequireAuth>} />
             <Route path="restaurants/:id/hours" element={<RequireAuth><OpeningHoursPage /></RequireAuth>} />
             <Route path="restaurants/:id" element={<RestaurantDetailsPage />} />
             <Route path="ranking" element={<RankingPage />} />

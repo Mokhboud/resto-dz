@@ -130,6 +130,9 @@ export default function OwnerDashboardPage() {
                 <Link to={`/restaurants/${restaurant.id}/hours`} className="hover:underline">
                   🕐 {t('hours.edit')}
                 </Link>
+                <Link to={`/restaurants/${restaurant.id}/menu`} className="hover:underline">
+                  🍽️ {t('menu.editButton')}
+                </Link>
               </div>
             </div>
           ))}

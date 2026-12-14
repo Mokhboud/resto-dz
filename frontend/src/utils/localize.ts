@@ -11,6 +11,10 @@ export const restaurantName = (restaurant: any, language: string): string => {
   return (!hasLatinLetters && restaurant.name_fr) || restaurant.name;
 };
 
+/** Name of a menu section or dish: in Arabic for Arabic readers when the owner gave one */
+export const menuName = (item: any, language: string): string =>
+  (language === 'ar' && item.name_ar) || item.name;
+
 /** Where an owner goes after editing: the public page only exists for restaurants that are online */
 export const pageAfterEdit = (restaurant: any): string =>
   restaurant.status === 'ACTIVE' ? `/restaurants/${restaurant.id}` : '/owner';
