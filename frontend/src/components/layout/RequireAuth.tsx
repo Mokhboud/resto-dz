@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../stores/authStore';
 
 interface RequireAuthProps {
@@ -16,6 +17,7 @@ interface RequireAuthProps {
 export default function RequireAuth({ children, roles }: RequireAuthProps) {
   const { isAuthenticated, user } = useAuthStore();
   const location = useLocation();
+  const { t } = useTranslation();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -23,7 +25,7 @@ export default function RequireAuth({ children, roles }: RequireAuthProps) {
 
   // Token present but profile still loading: don't redirect yet
   if (!user) {
-    return <div className="text-center py-12">Loading...</div>;
+    return <div className="text-center py-12">{t('common.loading')}</div>;
   }
 
   if (roles && !user.roles?.some((role) => roles.includes(role))) {

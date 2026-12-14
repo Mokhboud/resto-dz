@@ -236,7 +236,7 @@ export class RestaurantRepository {
       `SELECT 
         r.id, r.name, r.slug, r.description, r.address,
         r.latitude, r.longitude, r.price_level, r.status, r.verified,
-        w.name_fr as wilaya_name,
+        w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         ST_Distance(r.location, ST_SetSRID(ST_MakePoint($1::double precision, $2::double precision), 4326)::geography) / 1000 as distance_km,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
         COUNT(rev.id) as review_count
@@ -246,7 +246,7 @@ export class RestaurantRepository {
       WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
         AND r.location IS NOT NULL
         AND ST_DWithin(r.location, ST_SetSRID(ST_MakePoint($1::double precision, $2::double precision), 4326)::geography, $3 * 1000)
-      GROUP BY r.id, w.name_fr
+      GROUP BY r.id, w.name_fr, w.name_ar
       ORDER BY distance_km ASC
       LIMIT $4`,
       [lng, lat, radiusKm, limit]

@@ -1,9 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { restaurantsApi } from '../../api/restaurants';
+import { wilayaName } from '../../utils/localize';
 
 export default function FavoritesPage() {
   const queryClient = useQueryClient();
+  const { t, i18n } = useTranslation();
 
   const { data, isLoading } = useQuery({
     queryKey: ['favorites'],
@@ -21,13 +24,13 @@ export default function FavoritesPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-8">❤️ My Favorites</h1>
+      <h1 className="text-3xl font-bold mb-8">❤️ {t('favorites.title')}</h1>
 
       {isLoading ? (
-        <div className="text-center py-12">Loading favorites...</div>
+        <div className="text-center py-12">{t('common.loading')}</div>
       ) : favorites.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
-          You haven't added any restaurants to favorites yet.
+          {t('favorites.empty')}
         </div>
       ) : (
         <div className="space-y-4">
@@ -35,17 +38,17 @@ export default function FavoritesPage() {
             <div key={fav.restaurant_id} className="bg-white border rounded-lg p-6 flex items-center justify-between">
               <Link to={`/restaurants/${fav.restaurant_id}`} className="flex-1">
                 <h2 className="font-bold text-lg">{fav.name}</h2>
-                <p className="text-sm text-gray-500">{fav.wilaya_name}</p>
+                <p className="text-sm text-gray-500">{wilayaName(fav, i18n.language)}</p>
                 <div className="flex items-center gap-2 mt-2">
                   <span className="text-yellow-500">⭐ {parseFloat(fav.avg_rating || '0').toFixed(1)}</span>
-                  <span className="text-sm text-gray-500">({fav.review_count} reviews)</span>
+                  <span className="text-sm text-gray-500">({t('reviews.count', { n: fav.review_count })})</span>
                 </div>
               </Link>
               <button
                 onClick={() => removeMutation.mutate(fav.restaurant_id)}
                 className="text-red-500 hover:text-red-700"
               >
-                Remove
+                {t('favorites.remove')}
               </button>
             </div>
           ))}

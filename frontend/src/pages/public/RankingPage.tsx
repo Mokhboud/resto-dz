@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { restaurantsApi } from '../../api/restaurants';
+import { localName, wilayaName } from '../../utils/localize';
 
 export default function RankingPage() {
-const [wilayaId, setWilayaId] = useState('');
-const [page] = useState(1);
+  const { t, i18n } = useTranslation();
+  const [wilayaId, setWilayaId] = useState('');
+  const [page] = useState(1);
 
   const { data: wilayasData } = useQuery({
     queryKey: ['wilayas'],
@@ -28,9 +31,10 @@ const [page] = useState(1);
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold mb-2">🏆 Restaurant Rankings</h1>
+      <h1 className="text-3xl font-bold mb-2">🏆 {t('ranking.title')}</h1>
       <p className="text-gray-500 mb-8">
-        Bayesian ranking: {meta?.bayesian_min_reviews} minimum reviews • Global average: {meta?.global_average_rating}
+        {t('ranking.explain')}
+        {meta && <> • {t('ranking.average', { n: meta.global_average_rating })}</>}
       </p>
 
       <div className="mb-6">
@@ -39,17 +43,17 @@ const [page] = useState(1);
           onChange={(e) => setWilayaId(e.target.value)}
           className="px-4 py-2 border rounded-md"
         >
-          <option value="">All Wilayas</option>
+          <option value="">{t('list.allWilayas')}</option>
           {wilayas.map((w: any) => (
             <option key={w.id} value={w.id}>
-              {w.name_en}
+              {localName(w, i18n.language)}
             </option>
           ))}
         </select>
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12">Loading rankings...</div>
+        <div className="text-center py-12">{t('common.loading')}</div>
       ) : (
         <div className="space-y-4">
           {restaurants.map((restaurant: any) => (
@@ -63,17 +67,17 @@ const [page] = useState(1);
               </div>
               <div className="flex-1">
                 <h2 className="font-bold text-lg">{restaurant.name}</h2>
-                <p className="text-sm text-gray-500">{restaurant.wilaya_name}</p>
+                <p className="text-sm text-gray-500">{wilayaName(restaurant, i18n.language)}</p>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <div className="text-lg font-bold text-yellow-500">
                   ⭐ {parseFloat(restaurant.avg_rating || '0').toFixed(1)}
                 </div>
                 <div className="text-sm text-gray-500">
-                  {restaurant.review_count} reviews
+                  {t('reviews.count', { n: restaurant.review_count })}
                 </div>
                 <div className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded mt-1">
-                  Score: {restaurant.ranking_score}
+                  {t('ranking.score', { n: restaurant.ranking_score })}
                 </div>
               </div>
             </Link>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
+import { actionErrorKey } from '../../utils/actionErrors';
 
 interface PhotoUploadProps {
   restaurantId: string;
@@ -14,6 +16,7 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
 
   const uploadMutation = useMutation({
     mutationFn: async (formData: FormData) => {
@@ -28,12 +31,12 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
       setSelectedFile(null);
       setPreview(null);
       setCaption('');
-      setSuccess('Photo uploaded! It will be reviewed shortly.');
+      setSuccess('photos.uploaded');
       setTimeout(() => setSuccess(''), 4000);
       onUploaded?.();
     },
     onError: (err: any) => {
-      setError(err.response?.data?.message || 'Upload failed. Please try again.');
+      setError(actionErrorKey(err));
     },
   });
 
@@ -43,13 +46,13 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
-      setError('Invalid file type. Only JPEG, PNG, WebP, and GIF are allowed.');
+      setError('photos.invalidType');
       setSelectedFile(null);
       setPreview(null);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError('File too large. Maximum size is 5MB.');
+      setError('photos.tooLarge');
       setSelectedFile(null);
       setPreview(null);
       return;
@@ -74,16 +77,16 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
 
   return (
     <div className="bg-white border rounded-lg p-6">
-      <h3 className="font-bold text-lg mb-2">📸 Add a Photo</h3>
+      <h3 className="font-bold text-lg mb-2">📸 {t('photos.add')}</h3>
       <p className="text-xs text-gray-500 mb-4">
-        Help others discover this restaurant by sharing a photo.
+        {t('photos.addIntro')}
       </p>
 
       {error && (
-        <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 text-sm">{error}</div>
+        <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 text-sm">{t(error)}</div>
       )}
       {success && (
-        <div className="bg-green-50 text-green-600 p-3 rounded-md mb-4 text-sm">{success}</div>
+        <div className="bg-green-50 text-green-600 p-3 rounded-md mb-4 text-sm">{t(success)}</div>
       )}
 
       <div className="space-y-4">
@@ -92,7 +95,7 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
           <div className="relative">
             <img
               src={preview}
-              alt="Preview"
+              alt={t('photos.preview')}
               className="w-full max-h-64 object-cover rounded-md border"
             />
             <button
@@ -111,7 +114,7 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
         {/* File Input with Camera Support */}
         <div>
           <label className="block text-sm font-medium mb-2">
-            {preview ? 'Change Photo' : 'Choose Photo'}
+            {preview ? t('photos.change') : t('photos.choose')}
           </label>
           <input
             type="file"
@@ -121,18 +124,18 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
             className="w-full text-sm border rounded-md p-2 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
           />
           <p className="text-xs text-gray-400 mt-1">
-            📱 On mobile, this opens your camera. Max size: 5MB.
+            📱 {t('photos.hint')}
           </p>
         </div>
 
         {/* Caption */}
         <div>
-          <label className="block text-sm font-medium mb-2">Caption (optional)</label>
+          <label className="block text-sm font-medium mb-2">{t('photos.caption')}</label>
           <input
             type="text"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            placeholder="e.g., Grilled fish plate"
+            placeholder={t('photos.captionExample')}
             className="w-full px-3 py-2 border rounded-md text-sm"
           />
         </div>
@@ -142,7 +145,7 @@ export default function PhotoUpload({ restaurantId, onUploaded }: PhotoUploadPro
           disabled={!selectedFile || uploadMutation.isPending}
           className="w-full px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold"
         >
-          {uploadMutation.isPending ? 'Uploading...' : 'Upload Photo'}
+          {uploadMutation.isPending ? t('photos.uploading') : t('photos.upload')}
         </button>
       </div>
     </div>

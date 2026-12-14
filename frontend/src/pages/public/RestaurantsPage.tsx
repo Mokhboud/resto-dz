@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { restaurantsApi } from '../../api/restaurants';
+import { localName } from '../../utils/localize';
 import RestaurantMap from '../../components/map/RestaurantMap';
 import { useAuthStore } from '../../stores/authStore';
 import RestaurantCard from '../../components/restaurants/RestaurantCard';
 
 export default function RestaurantsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t, i18n } = useTranslation();
   const { isAuthenticated } = useAuthStore();
   
   const search = searchParams.get('search') || '';
@@ -92,7 +95,7 @@ export default function RestaurantsPage() {
       {/* Header with Map/List toggle */}
       <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
         <h1 className="text-3xl font-bold">
-          {nearbyMode ? '📍 Near You' : '🍽️ Restaurants'}
+          {nearbyMode ? `📍 ${t('list.nearYou')}` : `🍽️ ${t('nav.restaurants')}`}
         </h1>
         <div className="flex gap-2">
           {isAuthenticated && (
@@ -100,20 +103,20 @@ export default function RestaurantsPage() {
               to="/add-restaurant"
               className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm"
             >
-              ➕ Add Restaurant
+              {t('nav.addRestaurant')}
             </Link>
           )}
           <button
             onClick={() => setViewMode('list')}
             className={`px-4 py-2 rounded-md text-sm ${viewMode === 'list' ? 'bg-orange-600 text-white' : 'bg-gray-200 text-gray-700'}`}
           >
-            📋 List
+            📋 {t('list.list')}
           </button>
           <button
             onClick={() => setViewMode('map')}
             className={`px-4 py-2 rounded-md text-sm ${viewMode === 'map' ? 'bg-orange-600 text-white' : 'bg-gray-200 text-gray-700'}`}
           >
-            🗺️ Map
+            🗺️ {t('list.map')}
           </button>
         </div>
       </div>
@@ -135,7 +138,7 @@ export default function RestaurantsPage() {
         <div className="bg-white border rounded-lg p-4 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Search</label>
+              <label className="block text-sm font-medium mb-1">{t('home.searchButton')}</label>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -147,45 +150,45 @@ export default function RestaurantsPage() {
                       updateFilters(searchInput, undefined, undefined);
                     }
                   }}
-                  placeholder="Search..."
-                  className="flex-1 px-3 py-2 border rounded-md"
+                  placeholder={t('home.searchPlaceholder')}
+                  className="flex-1 min-w-0 px-3 py-2 border rounded-md"
                 />
                 <button
                   onClick={() => updateFilters(searchInput, undefined, undefined)}
                   className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 whitespace-nowrap"
                 >
-                  Search
+                  {t('home.searchButton')}
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1">Wilaya</label>
+              <label className="block text-sm font-medium mb-1">{t('list.wilaya')}</label>
               <select
                 value={wilayaId}
                 onChange={(e) => updateFilters(undefined, e.target.value, undefined)}
                 className="w-full px-3 py-2 border rounded-md bg-white"
               >
-                <option value="">All Wilayas</option>
+                <option value="">{t('list.allWilayas')}</option>
                 {wilayas.map((w: any) => (
                   <option key={w.id} value={String(w.id)}>
-                    {w.name_en}
+                    {localName(w, i18n.language)}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1">Category</label>
+              <label className="block text-sm font-medium mb-1">{t('list.category')}</label>
               <select
                 value={categoryId}
                 onChange={(e) => updateFilters(undefined, undefined, e.target.value)}
                 className="w-full px-3 py-2 border rounded-md bg-white"
               >
-                <option value="">All Categories</option>
+                <option value="">{t('list.allCategories')}</option>
                 {categories.map((c: any) => (
                   <option key={c.id} value={String(c.id)}>
-                    {c.icon} {c.name_en}
+                    {c.icon} {localName(c, i18n.language)}
                   </option>
                 ))}
               </select>
@@ -194,7 +197,7 @@ export default function RestaurantsPage() {
 
           {(search || wilayaId || categoryId) && (
             <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t">
-              <span className="text-xs text-gray-500">Active filters:</span>
+              <span className="text-xs text-gray-500">{t('list.activeFilters')}</span>
               {search && (
                 <span className="bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs flex items-center gap-1">
                   {search}
@@ -203,21 +206,21 @@ export default function RestaurantsPage() {
               )}
               {wilayaId && (
                 <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs flex items-center gap-1">
-                  {wilayas.find((w: any) => String(w.id) === wilayaId)?.name_en}
+                  {localName(wilayas.find((w: any) => String(w.id) === wilayaId), i18n.language)}
                   <button onClick={() => updateFilters(undefined, '', undefined)} className="font-bold hover:text-red-500">×</button>
                 </span>
               )}
               {categoryId && (
                 <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs flex items-center gap-1">
-                  {categories.find((c: any) => String(c.id) === categoryId)?.name_en}
+                  {localName(categories.find((c: any) => String(c.id) === categoryId), i18n.language)}
                   <button onClick={() => updateFilters(undefined, undefined, '')} className="font-bold hover:text-red-500">×</button>
                 </span>
               )}
               <button
                 onClick={() => { setSearchInput(''); setSearchParams({}, { replace: true }); }}
-                className="text-xs text-gray-500 hover:text-red-500 ml-2"
+                className="text-xs text-gray-500 hover:text-red-500 ms-2"
               >
-                Clear all
+                {t('list.clearAll')}
               </button>
             </div>
           )}
@@ -229,13 +232,13 @@ export default function RestaurantsPage() {
         <>
           {loading && (
             <div className="text-center py-12">
-              <div className="text-gray-500">Loading restaurants...</div>
+              <div className="text-gray-500">{t('common.loading')}</div>
             </div>
           )}
 
           {!loading && restaurants.length === 0 && (
             <div className="text-center py-12">
-              <div className="text-gray-500">No restaurants found</div>
+              <div className="text-gray-500">{t('list.none')}</div>
             </div>
           )}
 
@@ -253,15 +256,15 @@ export default function RestaurantsPage() {
                 disabled={page <= 1}
                 className="px-4 py-2 border rounded-md disabled:opacity-50"
               >
-                Previous
+                {t('list.previous')}
               </button>
-              <span className="px-4 py-2">Page {page} of {pagination.totalPages}</span>
+              <span className="px-4 py-2">{t('list.page', { page, total: pagination.totalPages })}</span>
               <button
                 onClick={() => changePage(page + 1)}
                 disabled={page >= pagination.totalPages}
                 className="px-4 py-2 border rounded-md disabled:opacity-50"
               >
-                Next
+                {t('list.next')}
               </button>
             </div>
           )}
