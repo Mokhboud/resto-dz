@@ -9,7 +9,7 @@ import PhotoUpload from '../../components/restaurants/PhotoUpload';
 import { apiClient } from '../../api/client';
 import MenuDisplay from '../../components/menu/MenuDisplay';
 import { actionErrorKey } from '../../utils/actionErrors';
-import { dateLocale, localName, weekdayName, wilayaName } from '../../utils/localize';
+import { dateLocale, localName, restaurantName, weekdayName, wilayaName } from '../../utils/localize';
 
 const REPORT_REASONS = [
   'CLOSED',
@@ -137,6 +137,13 @@ export default function RestaurantDetailsPage() {
     );
   }
 
+  // Phone numbers on older records were not checked and some are invented, so
+  // only show contact details from the map import or from the owner
+  const contactIsReliable = !!restaurant.imported_at || !!restaurant.owner_id;
+  const phone = contactIsReliable ? restaurant.phone : null;
+  const website =
+    contactIsReliable && /^https?:\/\//i.test(restaurant.website || '') ? restaurant.website : null;
+
   const handleSubmitReview = (e: React.FormEvent) => {
     e.preventDefault();
     reviewMutation.mutate({ rating: reviewRating, comment: reviewComment });
@@ -148,7 +155,7 @@ export default function RestaurantDetailsPage() {
       <div className="bg-white border rounded-lg p-6 mb-6">
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-3xl font-bold">{restaurant.name}</h1>
+            <h1 className="text-3xl font-bold">{restaurantName(restaurant, i18n.language)}</h1>
             <p className="text-gray-500 mt-1">
               {wilayaName(restaurant, i18n.language)}
               {restaurant.address ? ` • ${restaurant.address}` : ` • ${t('details.addressUnknown')}`}
@@ -187,6 +194,26 @@ export default function RestaurantDetailsPage() {
             </span>
           )}
         </div>
+
+        {(phone || website) && (
+          <div className="flex flex-wrap gap-4 mt-4 text-sm">
+            {phone && (
+              <a href={`tel:${phone}`} className="text-orange-600 hover:underline">
+                📞 <bdi dir="ltr">{phone}</bdi>
+              </a>
+            )}
+            {website && (
+              <a
+                href={website}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="text-orange-600 hover:underline"
+              >
+                🌐 {t('details.website')}
+              </a>
+            )}
+          </div>
+        )}
 
         {/* Google Maps Buttons */}
         {restaurant.latitude && restaurant.longitude && (
@@ -267,7 +294,7 @@ export default function RestaurantDetailsPage() {
 
       {/* Claim Restaurant Section */}
       <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-300 rounded-lg p-6 mb-6">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-yellow-800">{t('restaurant.claimTitle')}</h2>
             <p className="text-sm text-yellow-700 mt-1">
@@ -349,6 +376,7 @@ export default function RestaurantDetailsPage() {
       </div>
 
       {/* Opening Hours */}
+      {restaurant.opening_hours?.length > 0 && (
       <div className="bg-white border rounded-lg p-6 mb-6">
         <h2 className="text-xl font-bold mb-4">{t('restaurant.hours')}</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -366,6 +394,7 @@ export default function RestaurantDetailsPage() {
           ))}
         </div>
       </div>
+      )}
 
       {/* Review Form */}
       {showReviewForm && isAuthenticated && (

@@ -4,6 +4,13 @@ export const localName = (item: any, language: string): string => {
   return item[`name_${language}`] || item.name_fr || item.name_en || '';
 };
 
+/** Restaurant name in the visitor's alphabet when we have it, otherwise the name on its sign */
+export const restaurantName = (restaurant: any, language: string): string => {
+  if (language === 'ar') return restaurant.name_ar || restaurant.name;
+  const hasLatinLetters = /[a-z]/i.test(restaurant.name || '');
+  return (!hasLatinLetters && restaurant.name_fr) || restaurant.name;
+};
+
 /** Wilaya of a restaurant returned by the API */
 export const wilayaName = (restaurant: any, language: string): string =>
   (language === 'ar' && restaurant.wilaya_name_ar) || restaurant.wilaya_name || '';

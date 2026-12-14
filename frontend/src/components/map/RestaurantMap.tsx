@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useTranslation } from 'react-i18next';
+import { restaurantName } from '../../utils/localize';
 
 // Fix default marker icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -27,7 +28,7 @@ export default function RestaurantMap({
   zoom = 12,
   height = '400px',
 }: RestaurantMapProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const validRestaurants = restaurants.filter((r) => r.latitude && r.longitude);
 
   return (
@@ -52,7 +53,7 @@ export default function RestaurantMap({
                   to={`/restaurants/${restaurant.id}`}
                   className="font-bold text-sm hover:text-orange-600"
                 >
-                  {restaurant.name}
+                  {restaurantName(restaurant, i18n.language)}
                 </Link>
                 <p className="text-xs text-gray-600 mt-1">{restaurant.address}</p>
                 <p className="text-xs mt-1">

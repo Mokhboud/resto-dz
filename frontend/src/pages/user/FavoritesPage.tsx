@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { restaurantsApi } from '../../api/restaurants';
-import { wilayaName } from '../../utils/localize';
+import { restaurantName, wilayaName } from '../../utils/localize';
 
 export default function FavoritesPage() {
   const queryClient = useQueryClient();
@@ -37,7 +37,7 @@ export default function FavoritesPage() {
           {favorites.map((fav: any) => (
             <div key={fav.restaurant_id} className="bg-white border rounded-lg p-6 flex items-center justify-between">
               <Link to={`/restaurants/${fav.restaurant_id}`} className="flex-1">
-                <h2 className="font-bold text-lg">{fav.name}</h2>
+                <h2 className="font-bold text-lg">{restaurantName(fav, i18n.language)}</h2>
                 <p className="text-sm text-gray-500">{wilayaName(fav, i18n.language)}</p>
                 <div className="flex items-center gap-2 mt-2">
                   <span className="text-yellow-500">⭐ {parseFloat(fav.avg_rating || '0').toFixed(1)}</span>

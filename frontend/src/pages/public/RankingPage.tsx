@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { restaurantsApi } from '../../api/restaurants';
-import { localName, wilayaName } from '../../utils/localize';
+import { localName, restaurantName, wilayaName } from '../../utils/localize';
 
 export default function RankingPage() {
   const { t, i18n } = useTranslation();
@@ -66,7 +66,7 @@ export default function RankingPage() {
                 #{restaurant.rank}
               </div>
               <div className="flex-1">
-                <h2 className="font-bold text-lg">{restaurant.name}</h2>
+                <h2 className="font-bold text-lg">{restaurantName(restaurant, i18n.language)}</h2>
                 <p className="text-sm text-gray-500">{wilayaName(restaurant, i18n.language)}</p>
               </div>
               <div className="text-end">

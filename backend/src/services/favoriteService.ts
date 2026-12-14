@@ -51,7 +51,7 @@ export class FavoriteService {
     const favorites = await AppDataSource.query(
       `SELECT 
         f.restaurant_id,
-        r.name, r.slug, r.description, r.address,
+        r.name, r.name_ar, r.name_fr, r.slug, r.description, r.address,
         r.latitude, r.longitude, r.price_level, r.status, r.verified,
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         f.created_at as favorited_at,
