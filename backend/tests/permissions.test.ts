@@ -272,8 +272,13 @@ describe('Permission edge cases', () => {
 
       await approve(claimA).expect(200);
 
-      const [r] = await AppDataSource.query(`SELECT owner_id FROM restaurants WHERE id = $1`, [restaurantId]);
-      expect(r.owner_id).toBe(users.claimerA.id);
+      const [r] = await AppDataSource.query(
+        `SELECT owner_id, verification_status FROM restaurants WHERE id = $1`,
+        [restaurantId]
+      );
+      expect(r).toEqual({ owner_id: users.claimerA.id, verification_status: 'CLAIMED' });
+      // The new owner can use the owner pages right away
+      await request(app).get(`/api/owner/restaurants/${restaurantId}/menu`).set(auth('claimerA')).expect(200);
 
       const [b] = await AppDataSource.query(`SELECT status FROM restaurant_claims WHERE id = $1`, [claimB]);
       expect(b.status).toBe('REJECTED');
