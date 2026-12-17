@@ -31,6 +31,11 @@ async function applySchema(db: EntityManager): Promise<void> {
   await db.query(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id)`);
   await db.query(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires_at ON refresh_tokens(expires_at)`);
 
+  // Shown as a badge: UNVERIFIED, CLAIMED (has an owner) or VERIFIED
+  await db.query(
+    `ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS verification_status varchar(20) DEFAULT 'UNVERIFIED'`
+  );
+
   // Restaurant menus
   await db.query(`
     CREATE TABLE IF NOT EXISTS menu_categories (

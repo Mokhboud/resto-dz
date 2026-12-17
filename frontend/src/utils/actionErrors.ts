@@ -6,6 +6,8 @@ const KEYS: Record<string, string> = {
   REVIEW_ALREADY_EXISTS: 'errors.alreadyReviewed',
   ALREADY_OWNER: 'errors.alreadyOwner',
   DUPLICATE_CLAIM: 'errors.duplicateClaim',
+  RESTAURANT_ALREADY_OWNED: 'errors.alreadyOwned',
+  CLAIM_ALREADY_PROCESSED: 'errors.claimProcessed',
   RESTAURANT_NOT_FOUND: 'errors.restaurantNotFound',
   NOT_FOUND: 'errors.restaurantNotFound',
   INVALID_FILE_TYPE: 'photos.invalidType',

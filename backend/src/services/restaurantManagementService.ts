@@ -219,7 +219,10 @@ export class RestaurantManagementService {
       );
 
       await manager.query(
-        `UPDATE restaurants SET owner_id = $1, verified = true, verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+        `UPDATE restaurants
+         SET owner_id = $1, verified = true, verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
+             verification_status = CASE WHEN verification_status = 'VERIFIED' THEN 'VERIFIED' ELSE 'CLAIMED' END
+         WHERE id = $2`,
         [claim.user_id, claim.restaurant_id]
       );
 
