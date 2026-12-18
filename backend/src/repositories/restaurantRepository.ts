@@ -217,7 +217,7 @@ export class RestaurantRepository {
       `SELECT day_of_week, open_time, close_time, is_closed
        FROM opening_hours
        WHERE restaurant_id = $1
-       ORDER BY day_of_week`,
+       ORDER BY day_of_week, open_time`,
       [id]
     );
 
@@ -386,7 +386,7 @@ export class RestaurantRepository {
     }
     return db.query(
       `SELECT day_of_week, open_time, close_time, is_closed
-       FROM opening_hours WHERE restaurant_id = $1 ORDER BY day_of_week`,
+       FROM opening_hours WHERE restaurant_id = $1 ORDER BY day_of_week, open_time`,
       [id]
     );
   }

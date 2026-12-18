@@ -149,6 +149,19 @@ describe('Permission edge cases', () => {
       expect(cleared.body.data).toEqual([]);
     });
 
+    it('a day can have two time ranges, read back in order', async () => {
+      const id = await createRestaurant('owner');
+      const evening = { day_of_week: 3, is_closed: false, open_time: '19:00', close_time: '00:30' };
+      const lunch = { day_of_week: 3, is_closed: false, open_time: '12:00', close_time: '15:00' };
+      await save(id, 'owner', [evening, lunch]).expect(200);
+
+      const res = await request(app).get(`/api/owner/restaurants/${id}`).set(auth('owner')).expect(200);
+      expect(res.body.data.opening_hours).toEqual([
+        { day_of_week: 3, open_time: '12:00:00', close_time: '15:00:00', is_closed: false },
+        { day_of_week: 3, open_time: '19:00:00', close_time: '00:30:00', is_closed: false },
+      ]);
+    });
+
     it('only the owner or an admin can change them', async () => {
       const id = await createRestaurant('owner');
       await save(id, 'customer', [monday]).expect(403);
@@ -161,6 +174,16 @@ describe('Permission edge cases', () => {
       await save(id, 'owner', [monday]).expect(200);
       for (const wrong of [
         [monday, monday],
+        // Overlapping ranges, also when the first one ends after midnight
+        [{ ...monday, open_time: '12:00', close_time: '15:00' }, { ...monday, open_time: '14:00', close_time: '23:00' }],
+        [monday, { ...monday, open_time: '23:00', close_time: '23:30' }],
+        // Three ranges, or closed and open on the same day
+        [
+          { ...monday, open_time: '08:00', close_time: '09:00' },
+          { ...monday, open_time: '12:00', close_time: '15:00' },
+          { ...monday, open_time: '19:00', close_time: '23:00' },
+        ],
+        [{ ...monday, open_time: '12:00', close_time: '15:00' }, { day_of_week: 1, is_closed: true }],
         [{ ...monday, day_of_week: 7 }],
         [{ ...monday, open_time: '25:00' }],
         [{ ...monday, close_time: '11:00' }],
