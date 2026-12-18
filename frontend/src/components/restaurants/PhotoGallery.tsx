@@ -26,6 +26,8 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-photos', restaurantId] });
+      // The cover is shown at the top of the page
+      queryClient.invalidateQueries({ queryKey: ['restaurant', restaurantId] });
     },
   });
 
@@ -36,6 +38,8 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-photos', restaurantId] });
+      // The cover is shown at the top of the page
+      queryClient.invalidateQueries({ queryKey: ['restaurant', restaurantId] });
     },
   });
 
@@ -56,7 +60,7 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
       {photos.map((photo: any) => (
-        <div key={photo.id} className="relative group bg-gray-100 rounded-lg overflow-hidden aspect-square">
+        <div key={photo.id} className="relative bg-gray-100 rounded-lg overflow-hidden aspect-square">
           <img
             src={photo.url}
             alt={photo.caption || t('photos.alt')}
@@ -64,7 +68,7 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
           />
           
           {photo.is_cover && (
-            <div className="absolute top-2 left-2 bg-orange-600 text-white text-xs px-2 py-1 rounded-full">
+            <div className="absolute top-2 start-2 bg-orange-600 text-white text-xs px-2 py-1 rounded-full">
               ★ {t('photos.cover')}
             </div>
           )}
@@ -76,12 +80,13 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
           )}
 
           {isOwner && (
-            <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition">
+            <div className="absolute top-2 end-2 flex gap-1">
               {!photo.is_cover && (
                 <button
                   onClick={() => setCoverMutation.mutate(photo.id)}
-                  className="bg-white text-orange-600 text-xs px-2 py-1 rounded-full hover:bg-orange-50"
+                  className="bg-white text-orange-600 text-sm px-2.5 py-1.5 rounded-full shadow hover:bg-orange-50"
                   title={t('photos.setCover')}
+                  aria-label={t('photos.setCover')}
                 >
                   ⭐
                 </button>
@@ -92,8 +97,9 @@ export default function PhotoGallery({ restaurantId, isOwner = false }: PhotoGal
                     deleteMutation.mutate(photo.id);
                   }
                 }}
-                className="bg-red-600 text-white text-xs px-2 py-1 rounded-full hover:bg-red-700"
+                className="bg-red-600 text-white text-sm px-2.5 py-1.5 rounded-full shadow hover:bg-red-700"
                 title={t('photos.delete')}
+                aria-label={t('photos.delete')}
               >
                 🗑️
               </button>

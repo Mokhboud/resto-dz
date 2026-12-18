@@ -1,4 +1,5 @@
 import { AppDataSource, Queryable, queryRows } from '../config/database';
+import { withPictures } from './restaurantPictures';
 
 export interface OpeningHoursInput {
   /** 0 is Sunday */
@@ -42,7 +43,7 @@ export class RestaurantRepository {
     let query = `
       SELECT DISTINCT 
         r.id, r.name, r.name_ar, r.name_fr, r.slug, r.description, r.phone, r.address,
-        r.latitude, r.longitude, r.price_level, r.status, r.verified,
+        r.latitude, r.longitude, r.price_level, r.status, r.verified, r.verification_status,
         r.created_at,
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
@@ -166,7 +167,7 @@ export class RestaurantRepository {
     const total = parseInt(countResult[0]?.total || '0');
 
     return {
-      data: restaurants,
+      data: await withPictures(restaurants),
       pagination: {
         page,
         limit,
@@ -244,7 +245,7 @@ export class RestaurantRepository {
     const restaurants = await AppDataSource.query(
       `SELECT 
         r.id, r.name, r.name_ar, r.name_fr, r.slug, r.description, r.address,
-        r.latitude, r.longitude, r.price_level, r.status, r.verified,
+        r.latitude, r.longitude, r.price_level, r.status, r.verified, r.verification_status,
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         ST_Distance(r.location, ST_SetSRID(ST_MakePoint($1::double precision, $2::double precision), 4326)::geography) / 1000 as distance_km,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
@@ -261,7 +262,7 @@ export class RestaurantRepository {
       [lng, lat, radiusKm, limit]
     );
 
-    return restaurants;
+    return withPictures(restaurants);
   }
 
   /**

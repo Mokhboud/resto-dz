@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { RestaurantManagementService } from '../services/restaurantManagementService';
 import { AuthRequest } from '../middleware/auth';
 import { z } from 'zod';
+import { EMAIL_LANGUAGES } from '../services/emailService';
 
 export class RestaurantManagementController {
   private managementService: RestaurantManagementService;
@@ -207,6 +208,8 @@ export class RestaurantManagementController {
         phone: z.string().min(8).max(20).optional(),
         notes: z.string().max(1000).optional(),
         proofDocument: z.string().max(500).optional(),
+        // Language of the answer. An unknown one must not block the request.
+        language: z.enum(EMAIL_LANGUAGES).catch('fr'),
       });
 
       const validated = schema.parse(req.body);

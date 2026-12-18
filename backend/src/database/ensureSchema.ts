@@ -36,6 +36,9 @@ async function applySchema(db: EntityManager): Promise<void> {
     `ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS verification_status varchar(20) DEFAULT 'UNVERIFIED'`
   );
 
+  // Language of the email that answers an ownership request
+  await db.query(`ALTER TABLE restaurant_claims ADD COLUMN IF NOT EXISTS language varchar(5)`);
+
   // Restaurant menus
   await db.query(`
     CREATE TABLE IF NOT EXISTS menu_categories (

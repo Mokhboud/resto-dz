@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { restaurantsApi } from '../../api/restaurants';
+import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
 import { localName, restaurantName, wilayaName } from '../../utils/localize';
 
 export default function RankingPage() {
@@ -60,12 +61,17 @@ export default function RankingPage() {
             <Link
               key={restaurant.id}
               to={`/restaurants/${restaurant.id}`}
-              className="bg-white border rounded-lg p-6 flex items-center gap-4 hover:shadow-lg transition"
+              className="bg-white border rounded-lg p-4 sm:p-6 flex items-center gap-3 sm:gap-4 hover:shadow-lg transition"
             >
-              <div className="text-3xl font-bold text-orange-600 w-16 text-center">
+              <div className="text-xl sm:text-3xl font-bold text-orange-600 sm:w-16 text-center">
                 #{restaurant.rank}
               </div>
-              <div className="flex-1">
+              <RestaurantPicture
+                restaurant={restaurant}
+                photo={restaurant.cover_photo}
+                className="w-16 h-16 rounded-md shrink-0"
+              />
+              <div className="flex-1 min-w-0 break-words">
                 <h2 className="font-bold text-lg">{restaurantName(restaurant, i18n.language)}</h2>
                 <p className="text-sm text-gray-500">{wilayaName(restaurant, i18n.language)}</p>
               </div>

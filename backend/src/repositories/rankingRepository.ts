@@ -1,4 +1,5 @@
 import { AppDataSource } from '../config/database';
+import { withPictures } from './restaurantPictures';
 import { rankingConfig } from '../config/ranking';
 
 export class RankingRepository {
@@ -81,6 +82,7 @@ export class RankingRepository {
           r.longitude,
           r.price_level,
           r.verified,
+          r.verification_status,
           w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
           COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
           COUNT(rev.id) as review_count,
@@ -122,7 +124,7 @@ export class RankingRepository {
     const total = parseInt(countResult[0]?.total || '0');
 
     return {
-      data: restaurants,
+      data: await withPictures(restaurants),
       pagination: {
         page,
         limit,
