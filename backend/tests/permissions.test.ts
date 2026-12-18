@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { AppDataSource } from '../src/config/database';
+import { emailService } from '../src/services/emailService';
+import * as storage from '../src/services/storage';
 import { setupTestDatabase, teardownTestDatabase } from './setup';
 
 /**
@@ -221,6 +223,72 @@ describe('Permission edge cases', () => {
     });
   });
 
+  describe('photos', () => {
+    let count = 0;
+    const deleted: string[] = [];
+    beforeAll(() => {
+      // Nothing may reach the real storage
+      jest.spyOn(storage, 'getStorageProvider').mockReturnValue({
+        upload: async () => {
+          const url = `https://img.example.com/upload/v1/photo${++count}.jpg`;
+          return { url, thumbnailUrl: url, publicId: 'x', size: 1, format: 'jpg' };
+        },
+        delete: async (id: string) => void deleted.push(id),
+      });
+    });
+    afterAll(() => jest.restoreAllMocks());
+
+    const send = (who: string, id: string) =>
+      request(app)
+        .post(`/api/restaurants/${id}/photos`)
+        .set(auth(who))
+        .attach('photo', Buffer.from('x'), { filename: 'a.jpg', contentType: 'image/jpeg' });
+    const shown = async (id: string) =>
+      (await request(app).get(`/api/restaurants/${id}/photos`).expect(200)).body.data.map((p: any) => [p.id, p.is_cover]);
+
+    it('shows a visitor photo only after approval, then as cover in the list', async () => {
+      const id = await createRestaurant('owner');
+      const name = `Photo Test ${stamp}`;
+      await AppDataSource.query(`UPDATE restaurants SET status = 'ACTIVE', name = $2 WHERE id = $1`, [id, name]);
+      const inList = async () =>
+        (await request(app).get('/api/restaurants').query({ search: name }).expect(200)).body.data[0];
+      expect(await inList()).toMatchObject({ cover_photo: null, category_names: [], verification_status: 'UNVERIFIED' });
+
+      const photo = (await send('customer', id).expect(201)).body.data;
+      expect(photo.status).toBe('PENDING');
+      expect(await shown(id)).toEqual([]);
+      expect((await inList()).cover_photo).toBeNull();
+
+      await request(app).get('/api/admin/photos/pending').set(auth('customer')).expect(403);
+      const pending = await request(app).get('/api/admin/photos/pending').set(auth('admin')).expect(200);
+      expect(pending.body.data.map((p: any) => p.id)).toContain(photo.id);
+      await request(app).put(`/api/admin/photos/${photo.id}/approve`).set(auth('customer')).expect(403);
+      await request(app).put(`/api/admin/photos/${photo.id}/approve`).set(auth('admin')).expect(200);
+      expect(await shown(id)).toEqual([[photo.id, true]]);
+      expect((await inList()).cover_photo).toBe(photo.url);
+
+      // The owner's photo is shown at once and can become the cover
+      const own = (await send('owner', id).expect(201)).body.data;
+      expect(own).toMatchObject({ status: 'ACTIVE', is_cover: false });
+      const setCover = (photoId: string) =>
+        request(app).put(`/api/restaurants/${id}/photos/${photoId}/cover`).set(auth('owner'));
+      await setCover(id).expect(404);
+      expect(await shown(id)).toEqual([[photo.id, true], [own.id, false]]);
+      await setCover(own.id).expect(200);
+      expect(await shown(id)).toEqual([[photo.id, false], [own.id, true]]);
+
+      // Owners can remove a visitor's photo; other people cannot
+      await request(app).delete(`/api/restaurant-photos/${photo.id}`).set(auth('claimerA')).expect(403);
+      await request(app).delete(`/api/restaurant-photos/${photo.id}`).set(auth('owner')).expect(200);
+      expect(await shown(id)).toEqual([[own.id, true]]);
+      expect(deleted).toEqual(['photo1']);
+    });
+
+    it('refuses a visitor photo for a restaurant that is not online', async () => {
+      await send('customer', await createRestaurant('owner')).expect(404);
+    });
+  });
+
   describe('admin user status', () => {
     const setStatus = (actor: string, target: string, status: string) =>
       request(app).put(`/api/admin/users/${users[target].id}/status`).set(auth(actor)).send({ status });
@@ -247,8 +315,8 @@ describe('Permission edge cases', () => {
   });
 
   describe('restaurant claims', () => {
-    const claim = async (key: string, restaurantId: string) => {
-      const res = await request(app).post(`/api/restaurants/${restaurantId}/claim`).set(auth(key)).send({}).expect(201);
+    const claim = async (key: string, restaurantId: string, language?: string) => {
+      const res = await request(app).post(`/api/restaurants/${restaurantId}/claim`).set(auth(key)).send({ language }).expect(201);
       return res.body.data.id as string;
     };
     const approve = (claimId: string) =>
@@ -267,10 +335,22 @@ describe('Permission edge cases', () => {
 
     it('approves a claim on an admin-placeholder restaurant and rejects rival claims', async () => {
       const restaurantId = await createRestaurant('admin');
-      const claimA = await claim('claimerA', restaurantId);
+      await AppDataSource.query(`UPDATE restaurants SET name = 'Chez <b>Ali</b>' WHERE id = $1`, [restaurantId]);
+      const claimA = await claim('claimerA', restaurantId, 'ar');
       const claimB = await claim('claimerB', restaurantId);
+      const sendMail = jest.spyOn((emailService as any).transporter, 'sendMail');
 
       await approve(claimA).expect(200);
+
+      // Both people are told, each in their language
+      for (let i = 0; i < 100 && sendMail.mock.calls.length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+      const mails = Object.fromEntries(sendMail.mock.calls.map(([mail]: any) => [mail.to, mail]));
+      sendMail.mockRestore();
+      const [accepted, refused] = ['claimerA', 'claimerB'].map((key) => mails[`perm_${key}_${stamp}@example.com`.toLowerCase()]);
+      expect(accepted.subject).toContain('تم قبول طلبك');
+      expect(accepted.html).toContain(`/restaurants/${restaurantId}/menu?lang=ar`);
+      expect(accepted.html).toContain('Chez &lt;b&gt;Ali&lt;/b&gt;');
+      expect(refused.subject).toContain('Réponse à votre demande');
 
       const [r] = await AppDataSource.query(
         `SELECT owner_id, verification_status FROM restaurants WHERE id = $1`,

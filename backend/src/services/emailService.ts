@@ -14,6 +14,59 @@ export const EMAIL_LANGUAGES = ['fr', 'ar', 'en'] as const;
 export type EmailLanguage = (typeof EMAIL_LANGUAGES)[number];
 
 type EmailText = Record<'subject' | 'title' | 'intro' | 'button' | 'expires' | 'ignore', string>;
+/** {{name}} is the restaurant */
+type AnswerText = Record<'subject' | 'title' | 'intro' | 'button', string>;
+
+const ANSWERS: Record<EmailLanguage, { approved: AnswerText; rejected: AnswerText; menu: string; hours: string }> = {
+  fr: {
+    approved: {
+      subject: 'Votre demande est acceptée - Resto DZ',
+      title: 'Vous pouvez gérer votre restaurant',
+      intro: 'Vous êtes maintenant propriétaire de « {{name}} » sur Resto DZ. Vous pouvez changer ses informations, son menu, ses horaires et ses photos.',
+      button: 'Gérer mon restaurant',
+    },
+    rejected: {
+      subject: 'Réponse à votre demande - Resto DZ',
+      title: 'Demande non acceptée',
+      intro: 'Nous n’avons pas pu confirmer que « {{name}} » vous appartient. Si c’est une erreur, envoyez une nouvelle demande avec votre numéro de téléphone et plus de détails.',
+      button: 'Voir le restaurant',
+    },
+    menu: 'Ajouter le menu',
+    hours: 'Ajouter les horaires',
+  },
+  ar: {
+    approved: {
+      subject: 'تم قبول طلبك - Resto DZ',
+      title: 'يمكنك الآن إدارة مطعمك',
+      intro: 'أنت الآن مالك «{{name}}» على الموقع. يمكنك تغيير معلوماته وقائمة طعامه وساعات عمله وصوره.',
+      button: 'إدارة مطعمي',
+    },
+    rejected: {
+      subject: 'الرد على طلبك - Resto DZ',
+      title: 'لم يُقبل الطلب',
+      intro: 'لم نتمكن من التأكد من أن «{{name}}» ملك لك. إذا كان هذا خطأ، فأرسل طلبًا جديدًا مع رقم هاتفك وتفاصيل أكثر.',
+      button: 'عرض المطعم',
+    },
+    menu: 'إضافة قائمة الطعام',
+    hours: 'إضافة ساعات العمل',
+  },
+  en: {
+    approved: {
+      subject: 'Your request is accepted - Resto DZ',
+      title: 'You can manage your restaurant',
+      intro: 'You are now the owner of "{{name}}" on Resto DZ. You can change its information, menu, opening hours and photos.',
+      button: 'Manage my restaurant',
+    },
+    rejected: {
+      subject: 'Answer to your request - Resto DZ',
+      title: 'Request not accepted',
+      intro: 'We could not confirm that "{{name}}" belongs to you. If this is a mistake, send a new request with your phone number and more details.',
+      button: 'See the restaurant',
+    },
+    menu: 'Add the menu',
+    hours: 'Add the opening hours',
+  },
+};
 
 const TEXTS: Record<EmailLanguage, { hello: string; verify: EmailText; reset: EmailText }> = {
   fr: {
@@ -125,27 +178,47 @@ class EmailService {
     language: EmailLanguage
   ) {
     const text = TEXTS[language][kind];
-    // The page opens in the language of the email, even in another browser
-    const url = `${siteUrl()}${path}&lang=${language}`;
+    return this.sendMail({
+      to,
+      subject: text.subject,
+      html: page(language, firstName, text, path, [
+        `<p style="color: #666;">${text.expires}</p>`,
+        '<hr style="border: 1px solid #eee; margin: 24px 0;">',
+        `<p style="color: #999; font-size: 12px;">${text.ignore}</p>`,
+      ]),
+    });
+  }
+
+  /**
+   * Tell someone whether their ownership request was accepted
+   */
+  async sendClaimAnswerEmail(
+    to: string,
+    firstName: string,
+    restaurant: { id: string; name: string },
+    approved: boolean,
+    language: EmailLanguage = 'fr'
+  ) {
+    const answers = ANSWERS[language];
+    const text = approved ? answers.approved : answers.rejected;
+    const link = (path: string, label: string) =>
+      `<p><a href="${pageUrl(path, language)}" style="color: #ea580c;">${label}</a></p>`;
 
     return this.sendMail({
       to,
       subject: text.subject,
-      html: `
-        <div lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: ${language === 'ar' ? 'right' : 'left'};">
-          <h1 style="color: #ea580c;">🇩🇿 Resto DZ</h1>
-          <h2>${text.title}</h2>
-          <p>${TEXTS[language].hello} <bdi>${escapeHtml(firstName)}</bdi>${language === 'ar' ? '،' : ','}</p>
-          <p>${text.intro}</p>
-          <a href="${url}"
-             style="display: inline-block; background: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 16px 0;">
-            ${text.button}
-          </a>
-          <p style="color: #666;">${text.expires}</p>
-          <hr style="border: 1px solid #eee; margin: 24px 0;">
-          <p style="color: #999; font-size: 12px;">${text.ignore}</p>
-        </div>
-      `,
+      html: page(
+        language,
+        firstName,
+        { ...text, intro: text.intro.replace('{{name}}', () => `<bdi>${escapeHtml(restaurant.name)}</bdi>`) },
+        approved ? '/owner' : `/restaurants/${restaurant.id}`,
+        approved
+          ? [
+              link(`/restaurants/${restaurant.id}/menu`, answers.menu),
+              link(`/restaurants/${restaurant.id}/hours`, answers.hours),
+            ]
+          : []
+      ),
     });
   }
 
@@ -169,6 +242,30 @@ class EmailService {
     }
   }
 }
+
+/** The page opens in the language of the email, even in another browser */
+const pageUrl = (path: string, language: EmailLanguage) =>
+  `${siteUrl()}${path}${path.includes('?') ? '&' : '?'}lang=${language}`;
+
+const page = (
+  language: EmailLanguage,
+  firstName: string,
+  text: { title: string; intro: string; button: string },
+  path: string,
+  footer: string[]
+) => `
+  <div lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: ${language === 'ar' ? 'right' : 'left'};">
+    <h1 style="color: #ea580c;">🇩🇿 Resto DZ</h1>
+    <h2>${text.title}</h2>
+    <p>${TEXTS[language].hello} <bdi>${escapeHtml(firstName)}</bdi>${language === 'ar' ? '،' : ','}</p>
+    <p>${text.intro}</p>
+    <a href="${pageUrl(path, language)}"
+       style="display: inline-block; background: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 16px 0;">
+      ${text.button}
+    </a>
+    ${footer.join('\n    ')}
+  </div>
+`;
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));

@@ -8,10 +8,11 @@ import { useAuthStore } from '../../stores/authStore';
 import { actionErrorKey } from '../../utils/actionErrors';
 import { dateLocale } from '../../utils/localize';
 
-type Tab = 'claims' | 'submitted' | 'pending' | 'reports' | 'feedback';
+type Tab = 'claims' | 'photos' | 'submitted' | 'pending' | 'reports' | 'feedback';
 
 const LISTS: Record<Tab, string> = {
   claims: '/admin/restaurant-claims?status=PENDING&limit=100',
+  photos: '/admin/photos/pending',
   submitted: '/admin/restaurants/user-submitted',
   pending: '/admin/restaurants/pending?limit=100',
   reports: '/admin/restaurant-reports',
@@ -133,6 +134,49 @@ export default function AdminVerificationPage() {
       )}
       {claim.notes && <p className="text-sm text-gray-700 mt-1" dir="auto">{claim.notes}</p>}
       <p className="text-xs text-gray-400 mt-1">{date(claim.created_at)}</p>
+    </Card>
+  );
+
+  const renderPhoto = (photo: any) => (
+    <Card
+      key={photo.id}
+      actions={
+        <>
+          {viewLink(photo.restaurant_id)}
+          <button
+            type="button"
+            className={GREEN}
+            disabled={pending}
+            onClick={() => run({ method: 'put', url: `/admin/photos/${photo.id}/approve` })}
+          >
+            ✅ {t('admin.approve')}
+          </button>
+          <button
+            type="button"
+            className={ORANGE}
+            disabled={pending}
+            onClick={() =>
+              run({ method: 'delete', url: `/restaurant-photos/${photo.id}`, confirm: t('photos.confirmDelete') })
+            }
+          >
+            ❌ {t('admin.reject')}
+          </button>
+        </>
+      }
+    >
+      <h3 className="font-bold text-lg"><bdi>{photo.restaurant_name}</bdi></h3>
+      <a href={photo.url} target="_blank" rel="noopener noreferrer">
+        <img
+          src={photo.url}
+          alt={photo.caption || t('photos.alt')}
+          loading="lazy"
+          className="mt-2 max-h-72 max-w-full rounded-md border"
+        />
+      </a>
+      {photo.caption && <p className="text-sm text-gray-700 mt-1" dir="auto">{photo.caption}</p>}
+      <p className="text-xs text-gray-400 mt-1">
+        {date(photo.created_at)} {photo.sent_by && <>• {t('admin.sentBy')} <bdi>{photo.sent_by}</bdi></>}
+      </p>
     </Card>
   );
 
@@ -266,12 +310,13 @@ export default function AdminVerificationPage() {
 
   const renderers: Record<Tab, (row: any) => ReactNode> = {
     claims: renderClaim,
+    photos: renderPhoto,
     submitted: renderRestaurant,
     pending: renderRestaurant,
     reports: renderReport,
     feedback: renderFeedback,
   };
-  const icons: Record<Tab, string> = { claims: '🔑', submitted: '👤', pending: '🟡', reports: '⚠️', feedback: '💬' };
+  const icons: Record<Tab, string> = { claims: '🔑', photos: '📸', submitted: '👤', pending: '🟡', reports: '⚠️', feedback: '💬' };
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

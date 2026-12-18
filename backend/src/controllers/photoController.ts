@@ -72,6 +72,28 @@ export class PhotoController {
   }
 
   /**
+   * GET /api/admin/photos/pending
+   */
+  async getPendingPhotos(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json({ success: true, data: await this.photoService.getPendingPhotos(), message: 'Pending photos retrieved' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * PUT /api/admin/photos/:photoId/approve
+   */
+  async approvePhoto(req: Request, res: Response, next: NextFunction) {
+    try {
+      res.json({ success: true, data: await this.photoService.approvePhoto(req.params.photoId), message: 'Photo approved' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * DELETE /api/restaurant-photos/:photoId
    */
   async deletePhoto(req: AuthRequest, res: Response, next: NextFunction) {

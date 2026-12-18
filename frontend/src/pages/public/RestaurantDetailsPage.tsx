@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { restaurantsApi } from '../../api/restaurants';
 import { useAuthStore } from '../../stores/authStore';
 import PhotoGallery from '../../components/restaurants/PhotoGallery';
 import PhotoUpload from '../../components/restaurants/PhotoUpload';
+import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
 import { apiClient } from '../../api/client';
 import MenuDisplay from '../../components/menu/MenuDisplay';
 import { actionErrorKey } from '../../utils/actionErrors';
@@ -110,6 +111,7 @@ export default function RestaurantDetailsPage() {
 
   const restaurant = restaurantData?.data;
   const reviews = reviewsData?.data || [];
+  const coverPhoto = restaurant?.photos?.find((photo: any) => photo.is_cover) ?? restaurant?.photos?.[0];
 
   // Owner of *this* restaurant (or an admin), not just anyone with the owner role
   const isAdmin = user?.roles?.some((r) => ['ADMIN', 'SUPER_ADMIN'].includes(r)) ?? false;
@@ -152,7 +154,21 @@ export default function RestaurantDetailsPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       {/* Header */}
-      <div className="bg-white border rounded-lg p-6 mb-6">
+      <div className="bg-white border rounded-lg overflow-hidden mb-6">
+        <div className="relative">
+          <RestaurantPicture
+            restaurant={restaurant}
+            photo={coverPhoto?.url}
+            alt={coverPhoto?.caption || t('photos.alt')}
+            className="w-full h-48 sm:h-72"
+          />
+          {!coverPhoto && (
+            <span className="absolute bottom-2 start-2 bg-white/90 text-gray-600 text-xs px-2 py-1 rounded">
+              {t('photos.drawing')}
+            </span>
+          )}
+        </div>
+        <div className="p-6">
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-3xl font-bold">{restaurantName(restaurant, i18n.language)}</h1>
@@ -307,6 +323,7 @@ export default function RestaurantDetailsPage() {
             </a>
           )}
         </div>
+        </div>
       </div>
 
       {/* Menu Section */}
@@ -370,7 +387,7 @@ export default function RestaurantDetailsPage() {
                     alert(t('details.phoneRequired'));
                     return;
                   }
-                  claimMutation.mutate({ phone: claimPhone, notes: claimNotes });
+                  claimMutation.mutate({ phone: claimPhone, notes: claimNotes, language: i18n.language });
                 }}
                 disabled={claimMutation.isPending}
                 className="w-full px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700 disabled:opacity-50 text-sm font-semibold"
@@ -387,12 +404,15 @@ export default function RestaurantDetailsPage() {
         <h2 className="text-xl font-bold mb-4">{t('restaurant.photos')}</h2>
         <PhotoGallery restaurantId={restaurant.id} isOwner={isOwner} />
         
-        {/* The API only accepts photos from the owner or an admin */}
-        {isOwner && (
-          <div className="mt-4">
-            <PhotoUpload restaurantId={restaurant.id} />
-          </div>
-        )}
+        <div className="mt-4">
+          {isAuthenticated ? (
+            <PhotoUpload restaurantId={restaurant.id} isOwner={isOwner} />
+          ) : (
+            <Link to="/login" state={{ from: `/restaurants/${restaurant.id}` }} className="text-orange-600 hover:underline">
+              📸 {t('photos.loginToAdd')}
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Opening Hours */}

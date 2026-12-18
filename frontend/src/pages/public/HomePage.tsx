@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { restaurantsApi } from '../../api/restaurants';
 import { useTranslation } from 'react-i18next';
-import { localName, restaurantName, wilayaName } from '../../utils/localize';
+import RestaurantCard from '../../components/restaurants/RestaurantCard';
+import { localName } from '../../utils/localize';
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -135,29 +136,7 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {topRanked.map((restaurant: any) => (
-              <Link
-                key={restaurant.id}
-                to={`/restaurants/${restaurant.id}`}
-                className="bg-white border rounded-lg overflow-hidden hover:shadow-lg transition"
-              >
-                <div className="p-6">
-                  <div className="flex items-start justify-between">
-                    <h3 className="font-bold text-lg">{restaurantName(restaurant, i18n.language)}</h3>
-                    {restaurant.verified && (
-                      <span className="text-blue-500 text-sm">✓</span>
-                    )}
-                  </div>
-                  <p className="text-sm text-gray-500 mt-1">{wilayaName(restaurant, i18n.language)}</p>
-                  <div className="flex items-center gap-3 mt-3">
-                    <span className="text-yellow-500 font-bold">
-                      ⭐ {parseFloat(restaurant.avg_rating || '0').toFixed(1)}
-                    </span>
-                    <span className="text-sm text-gray-500">
-                      ({restaurant.review_count})
-                    </span>
-                  </div>
-                </div>
-              </Link>
+              <RestaurantCard key={restaurant.id} restaurant={restaurant} />
             ))}
           </div>
         </div>
@@ -169,21 +148,7 @@ export default function HomePage() {
           <h2 className="text-2xl font-bold mb-6">📍 {t('list.nearYou')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {nearbyData.data?.map((restaurant: any) => (
-              <Link
-                key={restaurant.id}
-                to={`/restaurants/${restaurant.id}`}
-                className="bg-white border rounded-lg p-6 hover:shadow-lg transition"
-              >
-                <h3 className="font-bold">{restaurantName(restaurant, i18n.language)}</h3>
-                <p className="text-sm text-gray-500">{wilayaName(restaurant, i18n.language)}</p>
-                <p className="text-sm text-gray-600 mt-2">
-                  📏 {parseFloat(restaurant.distance_km || '0').toFixed(1)} km
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="text-yellow-500">⭐ {parseFloat(restaurant.avg_rating || '0').toFixed(1)}</span>
-                  <span className="text-sm text-gray-500">({restaurant.review_count})</span>
-                </div>
-              </Link>
+              <RestaurantCard key={restaurant.id} restaurant={restaurant} />
             ))}
           </div>
         </div>

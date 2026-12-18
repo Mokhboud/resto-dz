@@ -3,7 +3,9 @@ import { RestaurantRepository, OpeningHoursInput } from '../repositories/restaur
 import { RestaurantClaimRepository } from '../repositories/restaurantClaimRepository';
 import { UserRepository } from '../repositories/userRepository';
 import { AppError } from '../middleware/errorHandler';
-import { AppDataSource } from '../config/database';
+import { AppDataSource, queryRows } from '../config/database';
+import { logger } from '../config/logger';
+import { emailService } from './emailService';
 
 export class RestaurantManagementService {
   private restaurantRepository: RestaurantRepository;
@@ -167,6 +169,7 @@ export class RestaurantManagementService {
       phone: data.phone,
       notes: data.notes,
       proofDocument: data.proofDocument,
+      language: data.language,
     });
 
     return claim;
@@ -207,14 +210,16 @@ export class RestaurantManagementService {
       );
     }
 
-    await AppDataSource.transaction(async (manager) => {
+    const rivals = await AppDataSource.transaction(async (manager) => {
       await this.claimRepository.updateStatus(claimId, 'APPROVED', adminUserId, manager);
 
       // Other pending claims for the same restaurant can no longer succeed
-      await manager.query(
+      const rejected = await queryRows(
+        manager,
         `UPDATE restaurant_claims
          SET status = 'REJECTED', reviewed_by = $1, reviewed_at = CURRENT_TIMESTAMP
-         WHERE restaurant_id = $2 AND id <> $3 AND status = 'PENDING'`,
+         WHERE restaurant_id = $2 AND id <> $3 AND status = 'PENDING'
+         RETURNING id`,
         [adminUserId, claim.restaurant_id, claimId]
       );
 
@@ -227,9 +232,29 @@ export class RestaurantManagementService {
       );
 
       await this.userRepository.assignRole(claim.user_id, 'RESTAURANT_OWNER', manager);
+      return rejected.map((row: any) => row.id as string);
     });
 
+    void this.emailClaimAnswers([claimId, ...rivals]);
+
     return { claimId, status: 'APPROVED' };
+  }
+
+  /** Not awaited by the callers: a slow mail server must not hold up the admin */
+  private async emailClaimAnswers(claimIds: string[]) {
+    try {
+      for (const claim of await this.claimRepository.findForEmail(claimIds)) {
+        await emailService.sendClaimAnswerEmail(
+          claim.email,
+          claim.first_name,
+          { id: claim.restaurant_id, name: claim.restaurant_name },
+          claim.status === 'APPROVED',
+          claim.language ?? undefined
+        );
+      }
+    } catch (error) {
+      logger.error(`Failed to send the answer to an ownership request: ${error}`);
+    }
   }
 
   /**
@@ -246,6 +271,7 @@ export class RestaurantManagementService {
     }
 
     const updated = await this.claimRepository.updateStatus(claimId, 'REJECTED', adminUserId);
+    void this.emailClaimAnswers([claimId]);
 
     return updated;
   }

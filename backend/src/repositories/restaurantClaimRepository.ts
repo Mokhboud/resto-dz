@@ -10,12 +10,13 @@ export class RestaurantClaimRepository {
     phone?: string;
     notes?: string;
     proofDocument?: string;
+    language?: string;
   }) {
     const result = await AppDataSource.query(
-      `INSERT INTO restaurant_claims (restaurant_id, user_id, phone, notes, proof_document)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO restaurant_claims (restaurant_id, user_id, phone, notes, proof_document, language)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
-      [data.restaurantId, data.userId, data.phone || null, data.notes || null, data.proofDocument || null]
+      [data.restaurantId, data.userId, data.phone || null, data.notes || null, data.proofDocument || null, data.language || null]
     );
     return result[0];
   }
@@ -67,6 +68,20 @@ export class RestaurantClaimRepository {
 
     const claims = await AppDataSource.query(query, params);
     return claims;
+  }
+
+  /**
+   * What is needed to tell people the answer to their request
+   */
+  async findForEmail(ids: string[]) {
+    return AppDataSource.query(
+      `SELECT rc.status, rc.language, u.email, u.first_name, r.id AS restaurant_id, r.name AS restaurant_name
+       FROM restaurant_claims rc
+       JOIN users u ON u.id = rc.user_id
+       JOIN restaurants r ON r.id = rc.restaurant_id
+       WHERE rc.id = ANY($1)`,
+      [ids]
+    );
   }
 
   /**

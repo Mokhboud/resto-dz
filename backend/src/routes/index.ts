@@ -111,6 +111,8 @@ router.delete('/reviews/:id', authenticate, reviewController.deleteReview.bind(r
 // Photo routes
 router.get('/restaurants/:id/photos', photoController.getRestaurantPhotos.bind(photoController));
 router.post('/restaurants/:id/photos', authenticate, uploadRateLimiter, uploadImage.single('photo'), photoController.uploadRestaurantPhoto.bind(photoController));
+router.get('/admin/photos/pending', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), photoController.getPendingPhotos.bind(photoController));
+router.put('/admin/photos/:photoId/approve', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), photoController.approvePhoto.bind(photoController));
 router.delete('/restaurant-photos/:photoId', authenticate, photoController.deletePhoto.bind(photoController));
 router.put('/restaurants/:id/photos/:photoId/cover', authenticate, photoController.setCoverPhoto.bind(photoController));
 
