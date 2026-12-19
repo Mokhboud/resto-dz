@@ -5,6 +5,8 @@ import { restaurantsApi } from '../../api/restaurants';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../../utils/usePageMeta';
 import RestaurantCard from '../../components/restaurants/RestaurantCard';
+import CategoryCard from '../../components/restaurants/CategoryCard';
+import { sortCategories } from '../../components/restaurants/stockPhotos';
 import { localName } from '../../utils/localize';
 
 export default function HomePage() {
@@ -73,7 +75,7 @@ export default function HomePage() {
     );
   };
 
-  const categories = categoriesData?.data || [];
+  const categories: any[] = categoriesData?.data || [];
   const wilayas = wilayasData?.data || [];
   const featured = (nothingRanked ? discoverData : rankingData)?.data || [];
 
@@ -123,19 +125,10 @@ export default function HomePage() {
       {/* Categories */}
       <div className="max-w-7xl mx-auto px-4 py-12">
         <h2 className="text-2xl font-bold mb-6">{t('home.categories')}</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          {categoriesLoading && placeholders(12, 'h-[98px]')}
-          {categories.slice(0, 12).map((cat: any) => (
-            <Link
-              key={cat.id}
-              to={`/restaurants?category_id=${cat.id}`}
-              className="bg-white border rounded-lg p-4 text-center hover:shadow-md transition"
-            >
-              <div className="text-3xl mb-2">{cat.icon}</div>
-              <div className="font-semibold text-sm">
-                {localName(cat, i18n.language)}
-              </div>
-            </Link>
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
+          {categoriesLoading && placeholders(14, 'aspect-[4/3]')}
+          {sortCategories(categories).map((category: any) => (
+            <CategoryCard key={category.id} category={category} />
           ))}
         </div>
       </div>
