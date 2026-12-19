@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { restaurantsApi } from '../../api/restaurants';
 import { useTranslation } from 'react-i18next';
+import { usePageMeta } from '../../utils/usePageMeta';
 import RestaurantCard from '../../components/restaurants/RestaurantCard';
 import { localName } from '../../utils/localize';
 
@@ -11,6 +12,7 @@ export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { t, i18n } = useTranslation();
+  usePageMeta(t('seo.homeTitle'), t('seo.homeText'), '/');
 
   const { data: categoriesData } = useQuery({
     queryKey: ['categories'],

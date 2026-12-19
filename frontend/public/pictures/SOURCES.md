@@ -17,10 +17,9 @@ All are CC0 or public domain: free to use, no credit required. They were cropped
 | fish-2.webp | [Grilled fish, Charco Azul](https://commons.wikimedia.org/wiki/File:Grilled_fish,_Charco_Azul.jpg) | Gerda Arendt | CC0 |
 | fish-3.webp | [Free grilled fish potatoes vegetables](https://www.rawpixel.com/image/5918613/image-public-domain-plant-glass) | unknown | CC0 |
 | fish-4.webp | [Seafood Boil (Unsplash)](https://commons.wikimedia.org/wiki/File:Seafood_Boil_%28Unsplash%29.jpg) | Adrien Sala adriensala | CC0 |
-| grill-1.webp | [Free shish kebabs image](https://www.rawpixel.com/image/5926914/photo-image-background-public-domain-food) | unknown | CC0 |
-| grill-2.webp | [Photo](https://www.rawpixel.com/image/6057152/free-public-domain-cc0-photo) | unknown | CC0 |
-| grill-3.webp | [Photo](https://www.rawpixel.com/image/5948934/free-public-domain-cc0-photo) | unknown | CC0 |
-| grill-4.webp | [Brochette d'espadon à Georgioúpoli (Crète) en juillet 2021](https://commons.wikimedia.org/wiki/File:Brochette_d%27espadon_%C3%A0_Georgio%C3%BApoli_%28Cr%C3%A8te%29_en_juillet_2021.jpg) | Benoît Prieur | CC0 |
+| grill-1.webp | [Photo](https://www.rawpixel.com/image/6057152/free-public-domain-cc0-photo) | unknown | CC0 |
+| grill-2.webp | [Photo](https://www.rawpixel.com/image/5948934/free-public-domain-cc0-photo) | unknown | CC0 |
+| grill-3.webp | [Brochette d'espadon à Georgioúpoli (Crète) en juillet 2021](https://commons.wikimedia.org/wiki/File:Brochette_d%27espadon_%C3%A0_Georgio%C3%BApoli_%28Cr%C3%A8te%29_en_juillet_2021.jpg) | Benoît Prieur | CC0 |
 | chicken-1.webp | [Barb's roast chicken with baked squash and stuffing](https://www.flickr.com/photos/35034347371@N01/515658) | roland | CC0 |
 | chicken-2.webp | [Barb's roast chicken with baked squash and stuffing](https://www.flickr.com/photos/35034347371@N01/515651) | roland | CC0 |
 | chicken-3.webp | [Roasted chicken and french fries - La Petite Plage 2025-03-25](https://commons.wikimedia.org/wiki/File:Roasted_chicken_and_french_fries_-_La_Petite_Plage_2025-03-25.jpg) | Andy Li | CC0 |
@@ -29,7 +28,6 @@ All are CC0 or public domain: free to use, no credit required. They were cropped
 | kebab-3.webp | [Handmade Chicken Shawarma Wrap - Lavash](https://commons.wikimedia.org/wiki/File:Handmade_Chicken_Shawarma_Wrap_-_Lavash.jpg) | Andy Li | CC0 |
 | pasta-1.webp | [Plate of Pasta (Unsplash)](https://commons.wikimedia.org/wiki/File:Plate_of_Pasta_%28Unsplash%29.jpg) | Eaters Collective eaterscollective | CC0 |
 | pasta-2.webp | [Pesto Pasta (Unsplash)](https://commons.wikimedia.org/wiki/File:Pesto_Pasta_%28Unsplash%29.jpg) | Eaters Collective eaterscollective | CC0 |
-| pasta-3.webp | [The temptress (Unsplash)](https://commons.wikimedia.org/wiki/File:The_temptress_%28Unsplash%29.jpg) | Izzy Boscawen ib1994 | CC0 |
 | asian-1.webp | [Lan Jie Famous Curry Noodles (Unsplash)](https://commons.wikimedia.org/wiki/File:Lan_Jie_Famous_Curry_Noodles_%28Unsplash%29.jpg) | Noahs Knight noahsknight | CC0 |
 | asian-2.webp | [Noodle Dish (Unsplash)](https://commons.wikimedia.org/wiki/File:Noodle_Dish_%28Unsplash%29.jpg) | Elli O. oelli | CC0 |
 | asian-3.webp | [Noodle Bowl for Lunch (Unsplash)](https://commons.wikimedia.org/wiki/File:Noodle_Bowl_for_Lunch_%28Unsplash%29.jpg) | Tran Mau Tri Tam tranmautritam | CC0 |

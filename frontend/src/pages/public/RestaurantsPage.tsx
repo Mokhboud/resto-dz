@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { usePageMeta } from '../../utils/usePageMeta';
 import { restaurantsApi } from '../../api/restaurants';
 import { localName } from '../../utils/localize';
 import RestaurantMap from '../../components/map/RestaurantMap';
@@ -11,6 +12,7 @@ import RestaurantCard from '../../components/restaurants/RestaurantCard';
 export default function RestaurantsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, i18n } = useTranslation();
+  usePageMeta(t('seo.listTitle'), t('seo.homeText'), '/restaurants');
   const { isAuthenticated } = useAuthStore();
   
   const search = searchParams.get('search') || '';
