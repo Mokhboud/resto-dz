@@ -84,6 +84,7 @@ export default function RankingPage() {
               <RestaurantPicture
                 restaurant={restaurant}
                 photo={restaurant.cover_photo}
+                sizes="64px"
                 className="w-16 h-16 rounded-md shrink-0"
               />
               <div className="flex-1 min-w-0 break-words">

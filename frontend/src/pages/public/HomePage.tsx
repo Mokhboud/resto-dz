@@ -14,7 +14,7 @@ export default function HomePage() {
   const { t, i18n } = useTranslation();
   usePageMeta(t('seo.homeTitle'), t('seo.homeText'), '/');
 
-  const { data: categoriesData } = useQuery({
+  const { data: categoriesData, isLoading: categoriesLoading } = useQuery({
     queryKey: ['categories'],
     queryFn: restaurantsApi.getCategories,
   });
@@ -24,14 +24,14 @@ export default function HomePage() {
     queryFn: restaurantsApi.getWilayas,
   });
 
-  const { data: rankingData } = useQuery({
+  const { data: rankingData, isLoading: rankingLoading } = useQuery({
     queryKey: ['ranking-top'],
     queryFn: () => restaurantsApi.getRankedRestaurants({ limit: 6 }),
   });
 
   // Until some restaurants have enough reviews to be ranked, show a few others instead
   const nothingRanked = rankingData?.data?.length === 0;
-  const { data: discoverData } = useQuery({
+  const { data: discoverData, isLoading: discoverLoading } = useQuery({
     queryKey: ['home-discover'],
     queryFn: () => restaurantsApi.getRestaurants({ limit: 6 }),
     enabled: nothingRanked,
@@ -77,6 +77,10 @@ export default function HomePage() {
   const wilayas = wilayasData?.data || [];
   const featured = (nothingRanked ? discoverData : rankingData)?.data || [];
 
+  // Grey boxes keep the place, so that nothing jumps when the answer arrives
+  const placeholders = (count: number, height: string) =>
+    Array.from({ length: count }, (_, i) => <div key={i} aria-hidden className={`bg-gray-100 rounded-lg ${height}`} />);
+
   return (
     <div>
       {/* Hero Section */}
@@ -120,6 +124,7 @@ export default function HomePage() {
       <div className="max-w-7xl mx-auto px-4 py-12">
         <h2 className="text-2xl font-bold mb-6">{t('home.categories')}</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          {categoriesLoading && placeholders(12, 'h-[98px]')}
           {categories.slice(0, 12).map((cat: any) => (
             <Link
               key={cat.id}
@@ -145,6 +150,7 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {(rankingLoading || discoverLoading) && placeholders(6, 'h-[326px]')}
             {featured.map((restaurant: any) => (
               <RestaurantCard key={restaurant.id} restaurant={restaurant} />
             ))}

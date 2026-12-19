@@ -202,6 +202,8 @@ export default function RestaurantDetailsPage() {
           photo={coverPhoto?.url}
           alt={coverPhoto?.caption || t('photos.alt')}
           label="long"
+          sizes="(min-width: 1024px) 990px, 100vw"
+          priority
           className="w-full h-48 sm:h-72"
         />
         <div className="p-6">
