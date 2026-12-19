@@ -7,7 +7,7 @@ import type { Kind } from './DefaultPicture';
  */
 const COUNTS: Record<Kind, number> = {
   pizza: 4, burger: 4, fish: 4, grill: 4, chicken: 3, kebab: 3, pasta: 3,
-  asian: 3, sweets: 4, coffee: 4, fries: 2, couscous: 4, plate: 6,
+  asian: 3, sweets: 4, coffee: 4, fries: 9, couscous: 4, plate: 8,
 };
 
 /** The same restaurant always gets the same photo. Null when there is no photo of this kind. */
