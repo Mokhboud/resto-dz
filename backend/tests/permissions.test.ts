@@ -64,6 +64,8 @@ describe('Permission edge cases', () => {
   describe('reviews', () => {
     it('an owner cannot review their own restaurant, others can', async () => {
       const restaurantId = await createRestaurant('owner');
+      await AppDataSource.query(`UPDATE restaurants SET status = 'ACTIVE' WHERE id = $1`, [restaurantId]);
+      await AppDataSource.query(`UPDATE users SET email_verified = true WHERE id = $1`, [users.customer.id]);
 
       const own = await request(app)
         .post(`/api/restaurants/${restaurantId}/reviews`)

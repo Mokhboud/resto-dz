@@ -1,5 +1,7 @@
 import { AppDataSource, queryRows } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
+import { PUBLIC_REVIEWS } from '../repositories/publicReviews';
+import { UserRepository } from '../repositories/userRepository';
 import { RestaurantRepository } from '../repositories/restaurantRepository';
 
 /** Weighted overall score, rounded to 2 decimals (matches the DB column) */
@@ -11,9 +13,11 @@ export function computeOverallRating(
 
 export class ReviewService {
   private restaurantRepository: RestaurantRepository;
+  private userRepository: UserRepository;
 
   constructor() {
     this.restaurantRepository = new RestaurantRepository();
+    this.userRepository = new UserRepository();
   }
 
   /**
@@ -28,15 +32,21 @@ export class ReviewService {
     priceRating?: number;
     atmosphereRating?: number;
   }) {
-    // Check if restaurant exists and not deleted
+    // Only restaurants that visitors can see
     const restaurant = await this.restaurantRepository.findByIdForManagement(restaurantId);
-    if (!restaurant || restaurant.deleted_at) {
+    if (!restaurant || restaurant.deleted_at || restaurant.status !== 'ACTIVE') {
       throw new AppError(404, 'Restaurant not found', 'RESTAURANT_NOT_FOUND');
     }
 
     // Owners rating their own restaurant would skew the rankings
     if (restaurant.owner_id === userId) {
       throw new AppError(403, 'You cannot review your own restaurant', 'CANNOT_REVIEW_OWN_RESTAURANT');
+    }
+
+    // Otherwise anybody could rate a restaurant many times with made-up addresses
+    const author = await this.userRepository.findById(userId);
+    if (!author?.email_verified) {
+      throw new AppError(403, 'Confirm your email address before writing a review', 'EMAIL_NOT_VERIFIED');
     }
 
     // Calculate overall rating
@@ -91,9 +101,9 @@ export class ReviewService {
         rev.price_rating, rev.atmosphere_rating, rev.overall_rating,
         rev.comment, rev.verified_visit, rev.status, rev.created_at, rev.updated_at,
         u.id as reviewer_id, u.first_name as reviewer_first_name, u.last_name as reviewer_last_name
-      FROM reviews rev
+      FROM ${PUBLIC_REVIEWS} rev
       JOIN users u ON u.id = rev.user_id
-      WHERE rev.restaurant_id = $1 AND rev.status = 'PUBLISHED'
+      WHERE rev.restaurant_id = $1
       ORDER BY rev.created_at DESC
       LIMIT $2 OFFSET $3`,
       [restaurantId, limit, offset]
@@ -101,7 +111,7 @@ export class ReviewService {
 
     // Total count
     const countResult = await AppDataSource.query(
-      `SELECT COUNT(*) as total FROM reviews WHERE restaurant_id = $1 AND status = 'PUBLISHED'`,
+      `SELECT COUNT(*) as total FROM ${PUBLIC_REVIEWS} rev WHERE restaurant_id = $1`,
       [restaurantId]
     );
 

@@ -1,7 +1,7 @@
 # Stock photos
 
 Example photos shown for restaurants without their own photo.
-All are CC0 or public domain: free to use, no credit required. They were cropped and made smaller.
+All are CC0 or public domain: free to use, no credit required. They were cropped and made smaller. Each also exists 200 and 400 pixels wide (pizza-1-200.webp, pizza-1-400.webp).
 
 | File | Photo | Author | Licence |
 |---|---|---|---|
@@ -55,7 +55,7 @@ All are CC0 or public domain: free to use, no credit required. They were cropped
 | plate-1.webp | [Table and chairs in Cologne (Unsplash)](https://commons.wikimedia.org/wiki/File:Table_and_chairs_in_Cologne_%28Unsplash%29.jpg) | Daniel von Appen daniel_von_appen | CC0 |
 | plate-2.webp | [Dominican Restaurant (Unsplash)](https://commons.wikimedia.org/wiki/File:Dominican_Restaurant_%28Unsplash%29.jpg) | Helio Ha helioha | CC0 |
 | plate-3.webp | [Waterside restaurant (Unsplash)](https://commons.wikimedia.org/wiki/File:Waterside_restaurant_%28Unsplash%29.jpg) | Abdullah Öğük abdullahoguk | CC0 |
-| plate-4.webp | [Stained glass lamp over table (Unsplash)](https://commons.wikimedia.org/wiki/File:Stained_glass_lamp_over_table_%28Unsplash%29.jpg) | Ehud Neuhaus paramir | CC0 |
+| plate-4.webp | [Chicken couscous in Tangier](https://commons.wikimedia.org/wiki/File:Chicken_couscous_in_Tangier.jpg) | Ypsilon from Finland | CC0 |
 | plate-5.webp | [Adam Jaime 2016-08-04 (Unsplash)](https://commons.wikimedia.org/wiki/File:Adam_Jaime_2016-08-04_%28Unsplash%29.jpg) | Adam Jaime arobj | CC0 |
 | plate-6.webp | [Brooke Lark 2017-03-27 (Unsplash)](https://commons.wikimedia.org/wiki/File:Brooke_Lark_2017-03-27_%28Unsplash%29.jpg) | Brooke Lark brookelark | CC0 |
 | plate-7.webp | [Restaurant Patio Furniture (Unsplash)](https://commons.wikimedia.org/wiki/File:Restaurant_Patio_Furniture_%28Unsplash%29.jpg) | rawpixel.com rawpixel | CC0 |

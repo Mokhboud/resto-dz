@@ -3,6 +3,7 @@ const KEYS: Record<string, string> = {
   INVALID_TOKEN: 'errors.loginRequired',
   INSUFFICIENT_PERMISSIONS: 'errors.notAllowed',
   CANNOT_REVIEW_OWN_RESTAURANT: 'errors.ownRestaurant',
+  EMAIL_NOT_VERIFIED: 'errors.confirmEmail',
   REVIEW_ALREADY_EXISTS: 'errors.alreadyReviewed',
   ALREADY_OWNER: 'errors.alreadyOwner',
   DUPLICATE_CLAIM: 'errors.duplicateClaim',

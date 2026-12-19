@@ -18,6 +18,10 @@ export const rankingConfig = {
   // Higher values require more reviews before a restaurant's own rating is trusted
   BAYESIAN_MIN_REVIEWS: parseInt(process.env.BAYESIAN_MIN_REVIEWS || '10'),
 
+  // Restaurants with fewer reviews are "not rated yet" and stay out of the ranking.
+  // Otherwise one bad review would beat every restaurant that has none.
+  MIN_REVIEWS_TO_RANK: parseInt(process.env.MIN_REVIEWS_TO_RANK || '3'),
+
   // Fallback global average (C) — used only if no valid reviews exist in the system
   DEFAULT_GLOBAL_AVERAGE: parseFloat(process.env.DEFAULT_GLOBAL_AVERAGE || '3.5'),
 

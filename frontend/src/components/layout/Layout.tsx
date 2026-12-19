@@ -146,7 +146,8 @@ export default function Layout() {
         )}
       </header>
 
-      <main>
+      {/* At least one screen high, so that the footer does not jump while a page loads */}
+      <main className="min-h-screen">
         {/* Pages are lazy-loaded; keep the header and footer while one loads */}
         <Suspense fallback={<div className="text-center py-12">{t('common.loading')}</div>}>
           <Outlet />

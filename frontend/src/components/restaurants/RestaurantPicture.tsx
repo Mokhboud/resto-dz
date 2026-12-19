@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DefaultPicture, { pictureKind } from './DefaultPicture';
-import { stockPhoto } from './stockPhotos';
+import { stockPhoto, stockSizes } from './stockPhotos';
 
 interface Props {
   restaurant: any;
@@ -11,10 +11,14 @@ interface Props {
   className?: string;
   /** Says on the stock photo that it does not show this restaurant */
   label?: 'short' | 'long';
+  /** Width on the screen, as in the `sizes` attribute of an image */
+  sizes?: string;
+  /** For the main picture at the top of a page: load it first */
+  priority?: boolean;
 }
 
 /** Photo of a restaurant. Falls back to a stock photo, then to a drawing. */
-export default function RestaurantPicture({ restaurant, photo, alt = '', className = '', label }: Props) {
+export default function RestaurantPicture({ restaurant, photo, alt = '', className = '', label, sizes = '100vw', priority }: Props) {
   const { t } = useTranslation();
   // The addresses that failed, so that a new photo gets its own chance
   const [failed, setFailed] = useState<string[]>([]);
@@ -27,13 +31,17 @@ export default function RestaurantPicture({ restaurant, photo, alt = '', classNa
   const isOwnPhoto = !!source && source === photo;
 
   return (
-    <div className={`relative overflow-hidden ${className}`}>
+    <div className={`relative overflow-hidden bg-gray-100 ${className}`}>
       {source ? (
         <img
           key={source}
+          srcSet={isOwnPhoto ? undefined : stockSizes(source)}
+          sizes={isOwnPhoto ? undefined : sizes}
           src={source}
           alt={isOwnPhoto ? alt : ''}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
+          decoding="async"
           data-stock={isOwnPhoto ? undefined : kind}
           onError={() => setFailed((current) => [...current, source])}
           className="w-full h-full object-cover"

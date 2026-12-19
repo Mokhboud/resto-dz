@@ -3,6 +3,7 @@ import type { Kind } from './DefaultPicture';
 /**
  * How many stock photos there are of each kind of food:
  * public/pictures/<kind>-1.webp, <kind>-2.webp...
+ * Each is 800 pixels wide, with smaller copies <kind>-1-200.webp and <kind>-1-400.webp.
  * All are free to use (CC0 or public domain). Sources: public/pictures/SOURCES.md
  */
 const COUNTS: Record<Kind, number> = {
@@ -17,3 +18,7 @@ export function stockPhoto(kind: Kind, restaurantId: string): string | null {
   const hash = [...restaurantId].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 0);
   return `/pictures/${kind}-${(hash % count) + 1}.webp`;
 }
+
+/** The sizes of a stock photo, so that the browser loads the one that fits */
+export const stockSizes = (photo: string) =>
+  [200, 400].map((width) => `${photo.replace('.webp', `-${width}.webp`)} ${width}w`).join(', ') + `, ${photo} 800w`;
