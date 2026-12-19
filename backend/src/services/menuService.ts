@@ -102,6 +102,28 @@ export class MenuService {
   }
 
   /**
+   * Save the order of the categories, or of the dishes of one category
+   */
+  async reorder(restaurantId: string, userId: string, userRoles: string[], ids: string[], categoryId?: string) {
+    await this.checkOwnership(restaurantId, userId, userRoles);
+
+    const table = categoryId ? 'menu_items' : 'menu_categories';
+    const scope = `restaurant_id = $2${categoryId ? ' AND category_id = $3' : ''}`;
+    const params = [ids, restaurantId, ...(categoryId ? [categoryId] : [])];
+
+    const found = await AppDataSource.query(`SELECT id FROM ${table} WHERE id = ANY($1::uuid[]) AND ${scope}`, params);
+    if (found.length !== ids.length) {
+      throw new AppError(404, 'Not found in this menu', categoryId ? 'ITEM_NOT_FOUND' : 'CATEGORY_NOT_FOUND');
+    }
+    await AppDataSource.query(
+      `UPDATE ${table}
+       SET display_order = array_position($1::uuid[], id) - 1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ANY($1::uuid[]) AND ${scope}`,
+      params
+    );
+  }
+
+  /**
    * Update a menu category. Fields left out stay unchanged.
    */
   async updateCategory(categoryId: string, userId: string, userRoles: string[], data: any) {

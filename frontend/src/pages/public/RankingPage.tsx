@@ -36,6 +36,8 @@ export default function RankingPage() {
       <p className="text-gray-500 mb-8">
         {t('ranking.explain')}
         {meta && <> • {t('ranking.average', { n: meta.global_average_rating })}</>}
+        <br />
+        <span className="text-xs">{t('ranking.pictureNote')}</span>
       </p>
 
       <div className="mb-6">

@@ -26,7 +26,7 @@ export default function RestaurantCard({ restaurant }: RestaurantCardProps) {
       to={`/restaurants/${restaurant.id}`}
       className="bg-white border rounded-lg overflow-hidden hover:shadow-lg transition"
     >
-      <RestaurantPicture restaurant={restaurant} photo={restaurant.cover_photo} className="w-full h-40" />
+      <RestaurantPicture restaurant={restaurant} photo={restaurant.cover_photo} label="short" className="w-full h-40" />
       <div className="p-6">
         <div className="flex items-start justify-between gap-2">
           <h2 className="font-bold text-lg">{restaurantName(restaurant, i18n.language)}</h2>

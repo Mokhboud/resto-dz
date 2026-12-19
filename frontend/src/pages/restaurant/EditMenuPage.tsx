@@ -229,7 +229,19 @@ export default function EditMenuPage() {
     enabled: !!id,
   });
 
+  // The same scope runs changes one after the other, so quick clicks are saved in the right order
+  const scope = { id: `menu-${id}` };
+  const moveMutation = useMutation({
+    scope,
+    mutationFn: (order: { ids: string[]; category_id?: string }) =>
+      apiClient.put(`/owner/restaurants/${id}/menu/order`, order),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['restaurant-menu', id] }),
+    // Show the saved order again
+    onError: () => queryClient.invalidateQueries({ queryKey: ['restaurant-menu-edit', id] }),
+  });
+
   const saveMutation = useMutation({
+    scope,
     mutationFn: ({ method, url, data }: Save) => apiClient.request({ method, url, data }),
     onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['restaurant-menu', id] });
@@ -241,13 +253,48 @@ export default function EditMenuPage() {
 
   const open = (form: string) => {
     saveMutation.reset();
+    moveMutation.reset();
     setOpenForm(form);
   };
   const remove = (url: string, question: string) => {
     if (!window.confirm(question)) return;
     setOpenForm('');
+    moveMutation.reset();
     saveMutation.mutate({ method: 'delete', url });
   };
+
+  /** Moves a section, or a dish inside its section, one place up (-1) or down (1) */
+  const move = (list: any[], index: number, step: -1 | 1, section?: any) => {
+    const moved = [...list];
+    [moved[index], moved[index + step]] = [moved[index + step], moved[index]];
+    if (!openForm) saveMutation.reset();
+    // Show the new order at once, without loading the menu again
+    queryClient.setQueryData<any[]>(['restaurant-menu-edit', id], (current) =>
+      section ? current?.map((s) => (s.id === section.id ? { ...s, items: moved } : s)) : moved
+    );
+    moveMutation.mutate({ ids: moved.map((x) => x.id), category_id: section?.id });
+  };
+  const renderArrows = (list: any[], index: number, name: string, section?: any) =>
+    list.length > 1 && (
+      <span className="flex gap-1">
+        {([-1, 1] as const).map((step) => {
+          const label = t(step < 0 ? 'menu.moveUp' : 'menu.moveDown', { name });
+          return (
+            <button
+              key={step}
+              type="button"
+              aria-label={label}
+              title={label}
+              disabled={!list[index + step] || saveMutation.isPending}
+              onClick={() => move(list, index, step, section)}
+              className="w-9 h-9 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-30"
+            >
+              {step < 0 ? '↑' : '↓'}
+            </button>
+          );
+        })}
+      </span>
+    );
 
   const error = saveMutation.isError ? t(actionErrorKey(saveMutation.error)) : '';
   const formProps = (method: 'post' | 'put', url: string, extra?: object): FormProps => ({
@@ -264,7 +311,7 @@ export default function EditMenuPage() {
     return <div className="text-center py-12">{t('details.unavailable')}</div>;
   }
 
-  const renderSectionTitle = (section: any) => {
+  const renderSectionTitle = (section: any, index: number) => {
     if (openForm === `section:${section.id}`) {
       return <SectionForm initial={section} {...formProps('put', `/menu/categories/${section.id}`)} />;
     }
@@ -272,7 +319,8 @@ export default function EditMenuPage() {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
         <h2 className="font-bold text-lg text-orange-700 break-words min-w-0" dir="auto">{name}</h2>
-        <div className="flex gap-4">
+        <div className="flex items-center gap-4">
+          {renderArrows(menu!, index, name)}
           <button type="button" className={LINK} onClick={() => open(`section:${section.id}`)}>
             {t('menu.edit')}
           </button>
@@ -291,7 +339,7 @@ export default function EditMenuPage() {
     );
   };
 
-  const renderDish = (dish: any) => {
+  const renderDish = (dish: any, index: number, section: any) => {
     if (openForm === `dish:${dish.id}`) {
       return <DishForm initial={dish} {...formProps('put', `/menu/items/${dish.id}`)} />;
     }
@@ -313,7 +361,8 @@ export default function EditMenuPage() {
             </span>
           )}
         </div>
-        <div className="flex gap-4 mt-1">
+        <div className="flex items-center gap-4 mt-1">
+          {renderArrows(section.items, index, name, section)}
           <button type="button" className={LINK} onClick={() => open(`dish:${dish.id}`)}>
             {t('menu.edit')}
           </button>
@@ -339,13 +388,14 @@ export default function EditMenuPage() {
       <div className="space-y-6">
         {menuError && <ErrorBox text={t(actionErrorKey(menuError))} />}
         {!openForm && error && <ErrorBox text={error} />}
+        {moveMutation.isError && <ErrorBox text={t(actionErrorKey(moveMutation.error))} />}
 
-        {menu?.map((section) => (
+        {menu?.map((section, index) => (
           <section key={section.id} className="bg-white border rounded-lg p-4 sm:p-6">
-            {renderSectionTitle(section)}
+            {renderSectionTitle(section, index)}
             <div className="divide-y">
-              {section.items.map((dish: any) => (
-                <div key={dish.id} className="py-3">{renderDish(dish)}</div>
+              {section.items.map((dish: any, i: number) => (
+                <div key={dish.id} className="py-3">{renderDish(dish, i, section)}</div>
               ))}
             </div>
             <div className="pt-3">

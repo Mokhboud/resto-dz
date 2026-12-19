@@ -149,6 +149,19 @@ describe('Permission edge cases', () => {
       expect(cleared.body.data).toEqual([]);
     });
 
+    it('a day can have two time ranges, read back in order', async () => {
+      const id = await createRestaurant('owner');
+      const evening = { day_of_week: 3, is_closed: false, open_time: '19:00', close_time: '00:30' };
+      const lunch = { day_of_week: 3, is_closed: false, open_time: '12:00', close_time: '15:00' };
+      await save(id, 'owner', [evening, lunch]).expect(200);
+
+      const res = await request(app).get(`/api/owner/restaurants/${id}`).set(auth('owner')).expect(200);
+      expect(res.body.data.opening_hours).toEqual([
+        { day_of_week: 3, open_time: '12:00:00', close_time: '15:00:00', is_closed: false },
+        { day_of_week: 3, open_time: '19:00:00', close_time: '00:30:00', is_closed: false },
+      ]);
+    });
+
     it('only the owner or an admin can change them', async () => {
       const id = await createRestaurant('owner');
       await save(id, 'customer', [monday]).expect(403);
@@ -161,6 +174,16 @@ describe('Permission edge cases', () => {
       await save(id, 'owner', [monday]).expect(200);
       for (const wrong of [
         [monday, monday],
+        // Overlapping ranges, also when the first one ends after midnight
+        [{ ...monday, open_time: '12:00', close_time: '15:00' }, { ...monday, open_time: '14:00', close_time: '23:00' }],
+        [monday, { ...monday, open_time: '23:00', close_time: '23:30' }],
+        // Three ranges, or closed and open on the same day
+        [
+          { ...monday, open_time: '08:00', close_time: '09:00' },
+          { ...monday, open_time: '12:00', close_time: '15:00' },
+          { ...monday, open_time: '19:00', close_time: '23:00' },
+        ],
+        [{ ...monday, open_time: '12:00', close_time: '15:00' }, { day_of_week: 1, is_closed: true }],
         [{ ...monday, day_of_week: 7 }],
         [{ ...monday, open_time: '25:00' }],
         [{ ...monday, close_time: '11:00' }],
@@ -205,6 +228,47 @@ describe('Permission edge cases', () => {
 
       await call('delete', `/menu/categories/${pizzas}`, 'owner').expect(200);
       expect(await AppDataSource.query(`SELECT id FROM menu_items WHERE restaurant_id = $1`, [id])).toEqual([]);
+    });
+
+    it('an owner can reorder the sections and the dishes, but only of their own menu', async () => {
+      const build = async () => {
+        const id = await createRestaurant('owner');
+        const sections: string[] = [];
+        for (const name of ['Plats', 'Boissons', 'Desserts']) {
+          sections.push((await call('post', `/restaurants/${id}/menu/categories`, 'owner', { name }).expect(201)).body.data.id);
+        }
+        const dishes: string[] = [];
+        for (const name of ['Couscous', 'Chorba']) {
+          dishes.push(
+            (await call('post', `/restaurants/${id}/menu/items`, 'owner', { category_id: sections[0], name }).expect(201)).body.data.id
+          );
+        }
+        return { id, sections, dishes };
+      };
+      const { id, sections, dishes } = await build();
+      const other = await build();
+      const order = (who: string, body: object) => call('put', `/owner/restaurants/${id}/menu/order`, who, body);
+
+      await order('owner', { ids: [sections[2], sections[0], sections[1]] }).expect(200);
+      await order('owner', { category_id: sections[0], ids: [dishes[1], dishes[0]] }).expect(200);
+
+      const refused: [string, object, number][] = [
+        ['customer', { ids: sections }, 403],
+        ['owner', { ids: [] }, 400],
+        ['owner', { ids: [sections[0], sections[0]] }, 400],
+        ['owner', { ids: [sections[0], other.sections[0]] }, 404],
+        ['owner', { category_id: sections[1], ids: dishes }, 404],
+        ['owner', { category_id: other.sections[0], ids: other.dishes }, 404],
+      ];
+      for (const [who, body, status] of refused) await order(who, body).expect(status);
+      await request(app).put(`/api/owner/restaurants/${id}/menu/order`).send({ ids: sections }).expect(401);
+
+      const menu = (await request(app).get(`/api/restaurants/${id}/menu`).expect(200)).body.data;
+      expect(menu.map((s: any) => [s.name, s.items.map((i: any) => i.name)])).toEqual([
+        ['Desserts', []],
+        ['Plats', ['Chorba', 'Couscous']],
+        ['Boissons', []],
+      ]);
     });
 
     it('someone else cannot read the hidden menu or change it', async () => {

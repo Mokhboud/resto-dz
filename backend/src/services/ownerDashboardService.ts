@@ -116,7 +116,7 @@ export class OwnerDashboardService {
 
     restaurant.opening_hours = await AppDataSource.query(
       `SELECT day_of_week, open_time, close_time, is_closed
-       FROM opening_hours WHERE restaurant_id = $1 ORDER BY day_of_week`,
+       FROM opening_hours WHERE restaurant_id = $1 ORDER BY day_of_week, open_time`,
       [restaurantId]
     );
 

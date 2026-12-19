@@ -4,6 +4,29 @@ import { AuthRequest } from '../middleware/auth';
 import { z } from 'zod';
 import { EMAIL_LANGUAGES } from '../services/emailService';
 
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** Checks each day: closed alone, or one or two open ranges that don't overlap */
+function validDays(rows: { day_of_week: number; is_closed: boolean; open_time?: string; close_time?: string }[]) {
+  for (let day = 0; day < 7; day++) {
+    const rowsOfDay = rows.filter((row) => row.day_of_week === day);
+    if (rowsOfDay.some((row) => row.is_closed) && rowsOfDay.length > 1) return false;
+    if (rowsOfDay.length > 2) return false;
+    if (rowsOfDay.length === 2) {
+      // Closing earlier than opening means after midnight, so it ends the next day
+      const [first, second] = rowsOfDay
+        .map((row) => {
+          const start = minutes(row.open_time!);
+          const end = minutes(row.close_time!);
+          return { start, end: end < start ? end + 24 * 60 : end };
+        })
+        .sort((a, b) => a.start - b.start);
+      if (second.start < first.end) return false;
+    }
+  }
+  return true;
+}
+
 export class RestaurantManagementController {
   private managementService: RestaurantManagementService;
 
@@ -143,10 +166,9 @@ export class RestaurantManagementController {
                 message: 'An open day needs two different times',
               })
           )
-          .max(7)
-          .refine((days) => new Set(days.map((d) => d.day_of_week)).size === days.length, {
-            message: 'Each day can be given only once',
-          }),
+          // A day is either closed (one row) or open with up to two time ranges, like 12:00-15:00 and 19:00-23:00
+          .max(14)
+          .refine(validDays, { message: 'A day is closed, or has one or two time ranges that do not overlap' }),
       });
 
       const { hours } = schema.parse(req.body);

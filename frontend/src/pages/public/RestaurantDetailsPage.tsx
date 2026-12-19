@@ -22,6 +22,18 @@ const REPORT_REASONS = [
   'OTHER',
 ];
 
+/** Rows grouped by day, in the order received, so a day with two time ranges shows on one line */
+function hoursByDay(rows: any[]) {
+  const days: { day: number; rows: any[] }[] = [];
+  for (const row of rows) {
+    const day = row.day_of_week % 7;
+    const found = days.find((d) => d.day === day);
+    if (found) found.rows.push(row);
+    else days.push({ day, rows: [row] });
+  }
+  return days;
+}
+
 export default function RestaurantDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
@@ -155,19 +167,13 @@ export default function RestaurantDetailsPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="bg-white border rounded-lg overflow-hidden mb-6">
-        <div className="relative">
-          <RestaurantPicture
-            restaurant={restaurant}
-            photo={coverPhoto?.url}
-            alt={coverPhoto?.caption || t('photos.alt')}
-            className="w-full h-48 sm:h-72"
-          />
-          {!coverPhoto && (
-            <span className="absolute bottom-2 start-2 bg-white/90 text-gray-600 text-xs px-2 py-1 rounded">
-              {t('photos.drawing')}
-            </span>
-          )}
-        </div>
+        <RestaurantPicture
+          restaurant={restaurant}
+          photo={coverPhoto?.url}
+          alt={coverPhoto?.caption || t('photos.alt')}
+          label="long"
+          className="w-full h-48 sm:h-72"
+        />
         <div className="p-6">
         <div className="flex items-start justify-between">
           <div>
@@ -419,15 +425,17 @@ export default function RestaurantDetailsPage() {
       {restaurant.opening_hours?.length > 0 && (
       <div className="bg-white border rounded-lg p-6 mb-6">
         <h2 className="text-xl font-bold mb-4">{t('restaurant.hours')}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-          {(restaurant.opening_hours || []).map((hours: any) => (
-            <div key={hours.day_of_week} className="flex justify-between text-sm">
-              <span className="font-medium">{weekdayName(hours.day_of_week, i18n.language)}</span>
-              <span className="text-gray-600">
-                {hours.is_closed ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-2">
+          {hoursByDay(restaurant.opening_hours || []).map(({ day, rows }) => (
+            <div key={day} className="flex justify-between gap-4 text-sm">
+              <span className="font-medium">{weekdayName(day, i18n.language)}</span>
+              <span className="text-gray-600 text-end">
+                {rows.some((hours) => hours.is_closed) ? (
                   t('details.closed')
                 ) : (
-                  <bdi dir="ltr">{`${hours.open_time?.slice(0, 5)} - ${hours.close_time?.slice(0, 5)}`}</bdi>
+                  <bdi dir="ltr">
+                    {rows.map((hours) => `${hours.open_time?.slice(0, 5)} - ${hours.close_time?.slice(0, 5)}`).join(', ')}
+                  </bdi>
                 )}
               </span>
             </div>
