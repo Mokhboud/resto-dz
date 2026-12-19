@@ -52,11 +52,11 @@ All are CC0 or public domain: free to use, no credit required. They were cropped
 | couscous-2.webp | [Couscous with Chicken and Vegetable Stew](https://commons.wikimedia.org/wiki/File:Couscous_with_Chicken_and_Vegetable_Stew.JPG) | Miansari66 | CC0 |
 | couscous-3.webp | [Chicken Tajine](https://commons.wikimedia.org/wiki/File:Chicken_Tajine.jpg) | AnnaVie | CC0 |
 | couscous-4.webp | [Tajine de poulet au citron confit (mars 2022)](https://commons.wikimedia.org/wiki/File:Tajine_de_poulet_au_citron_confit_%28mars_2022%29.JPG) | Benoît Prieur | CC0 |
-| plate-1.webp | [Table and chairs in Cologne (Unsplash)](https://commons.wikimedia.org/wiki/File:Table_and_chairs_in_Cologne_%28Unsplash%29.jpg) | Daniel von Appen daniel_von_appen | CC0 |
+| plate-1.webp | [An Indian Brunch (Unsplash)](https://commons.wikimedia.org/wiki/File:An_Indian_Brunch_%28Unsplash%29.jpg) | Erik Lundqvist erik_lundqvist | CC0 |
 | plate-2.webp | [Dominican Restaurant (Unsplash)](https://commons.wikimedia.org/wiki/File:Dominican_Restaurant_%28Unsplash%29.jpg) | Helio Ha helioha | CC0 |
-| plate-3.webp | [Waterside restaurant (Unsplash)](https://commons.wikimedia.org/wiki/File:Waterside_restaurant_%28Unsplash%29.jpg) | Abdullah Öğük abdullahoguk | CC0 |
+| plate-3.webp | [Dinner is served (Unsplash)](https://commons.wikimedia.org/wiki/File:Dinner_is_served_%28Unsplash%29.jpg) | NeONBRAND neonbrand | CC0 |
 | plate-4.webp | [Chicken couscous in Tangier](https://commons.wikimedia.org/wiki/File:Chicken_couscous_in_Tangier.jpg) | Ypsilon from Finland | CC0 |
 | plate-5.webp | [Adam Jaime 2016-08-04 (Unsplash)](https://commons.wikimedia.org/wiki/File:Adam_Jaime_2016-08-04_%28Unsplash%29.jpg) | Adam Jaime arobj | CC0 |
 | plate-6.webp | [Brooke Lark 2017-03-27 (Unsplash)](https://commons.wikimedia.org/wiki/File:Brooke_Lark_2017-03-27_%28Unsplash%29.jpg) | Brooke Lark brookelark | CC0 |
-| plate-7.webp | [Restaurant Patio Furniture (Unsplash)](https://commons.wikimedia.org/wiki/File:Restaurant_Patio_Furniture_%28Unsplash%29.jpg) | rawpixel.com rawpixel | CC0 |
+| plate-7.webp | [Diet Temptation (Unsplash)](https://commons.wikimedia.org/wiki/File:Diet_Temptation_%28Unsplash%29.jpg) | Abigail Keenan akeenster | CC0 |
 | plate-8.webp | [Bread on the Table (Unsplash)](https://commons.wikimedia.org/wiki/File:Bread_on_the_Table_%28Unsplash%29.jpg) | Brooke Cagle brookecagle | CC0 |

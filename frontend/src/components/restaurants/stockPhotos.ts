@@ -19,6 +19,34 @@ export function stockPhoto(kind: Kind, restaurantId: string): string | null {
   return `/pictures/${kind}-${(hash % count) + 1}.webp`;
 }
 
+/** Photo of each category on the home page, the most common categories first */
+const CATEGORY_PHOTOS: Record<string, string> = {
+  'Traditionnel Algérien': 'couscous-2',
+  Pizza: 'pizza-4',
+  'Fast Food': 'fries-2',
+  Burger: 'burger-4',
+  Grill: 'grill-2',
+  Poulet: 'chicken-2',
+  Familial: 'plate-1',
+  Poisson: 'fish-1',
+  'Fruits de mer': 'fish-4',
+  Turc: 'kebab-3',
+  Italien: 'pasta-1',
+  Français: 'sweets-3',
+  Asiatique: 'asian-3',
+  Gastronomique: 'plate-5',
+};
+
+export const categoryPhoto = (nameFr: string) =>
+  CATEGORY_PHOTOS[nameFr] && `/pictures/${CATEGORY_PHOTOS[nameFr]}.webp`;
+
+/** In the order above; new categories come last */
+export function sortCategories<T extends { name_fr: string }>(categories: T[]): T[] {
+  const names = Object.keys(CATEGORY_PHOTOS);
+  const place = ({ name_fr }: T) => (names.includes(name_fr) ? names.indexOf(name_fr) : names.length);
+  return [...categories].sort((a, b) => place(a) - place(b));
+}
+
 /** The sizes of a stock photo, so that the browser loads the one that fits */
 export const stockSizes = (photo: string) =>
   [200, 400].map((width) => `${photo.replace('.webp', `-${width}.webp`)} ${width}w`).join(', ') + `, ${photo} 800w`;
