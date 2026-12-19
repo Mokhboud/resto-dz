@@ -21,6 +21,16 @@ const itemSchema = z.object({
   display_order: z.number().int().optional(),
 });
 
+const orderSchema = z.object({
+  // With a category: the order of its dishes. Without: the order of the categories.
+  category_id: z.string().uuid().optional(),
+  ids: z
+    .array(z.string().uuid())
+    .min(1)
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Each id can be given only once' }),
+});
+
 export class MenuController {
   private menuService: MenuService;
 
@@ -98,6 +108,22 @@ export class MenuController {
       const menu = await this.menuService.getMenuForOwner(req.params.id, req.user!.userId, req.user!.roles || []);
       res.json({ success: true, data: menu, message: 'Menu retrieved successfully' });
     } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * PUT /api/owner/restaurants/:id/menu/order — Owner only
+   */
+  async reorder(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const { ids, category_id } = orderSchema.parse(req.body);
+      await this.menuService.reorder(req.params.id, req.user!.userId, req.user!.roles || [], ids, category_id);
+      res.json({ success: true, data: { ids }, message: 'Menu order updated' });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ success: false, message: 'Validation error', errorCode: 'VALIDATION_ERROR', details: error.errors });
+      }
       next(error);
     }
   }

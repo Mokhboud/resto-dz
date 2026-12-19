@@ -1,11 +1,8 @@
 import type { ReactNode } from 'react';
 
-/**
- * Drawings shown while a restaurant has no photo. They are clearly drawings,
- * so nobody takes them for a picture of the place.
- */
+/** Drawings shown when a photo cannot be loaded */
 
-type Kind =
+export type Kind =
   | 'pizza' | 'burger' | 'fish' | 'grill' | 'chicken' | 'kebab'
   | 'pasta' | 'asian' | 'sweets' | 'coffee' | 'fries' | 'couscous' | 'plate';
 

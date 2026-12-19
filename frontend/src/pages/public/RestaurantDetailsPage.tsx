@@ -167,19 +167,13 @@ export default function RestaurantDetailsPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="bg-white border rounded-lg overflow-hidden mb-6">
-        <div className="relative">
-          <RestaurantPicture
-            restaurant={restaurant}
-            photo={coverPhoto?.url}
-            alt={coverPhoto?.caption || t('photos.alt')}
-            className="w-full h-48 sm:h-72"
-          />
-          {!coverPhoto && (
-            <span className="absolute bottom-2 start-2 bg-white/90 text-gray-600 text-xs px-2 py-1 rounded">
-              {t('photos.drawing')}
-            </span>
-          )}
-        </div>
+        <RestaurantPicture
+          restaurant={restaurant}
+          photo={coverPhoto?.url}
+          alt={coverPhoto?.caption || t('photos.alt')}
+          label="long"
+          className="w-full h-48 sm:h-72"
+        />
         <div className="p-6">
         <div className="flex items-start justify-between">
           <div>

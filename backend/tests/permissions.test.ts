@@ -230,6 +230,47 @@ describe('Permission edge cases', () => {
       expect(await AppDataSource.query(`SELECT id FROM menu_items WHERE restaurant_id = $1`, [id])).toEqual([]);
     });
 
+    it('an owner can reorder the sections and the dishes, but only of their own menu', async () => {
+      const build = async () => {
+        const id = await createRestaurant('owner');
+        const sections: string[] = [];
+        for (const name of ['Plats', 'Boissons', 'Desserts']) {
+          sections.push((await call('post', `/restaurants/${id}/menu/categories`, 'owner', { name }).expect(201)).body.data.id);
+        }
+        const dishes: string[] = [];
+        for (const name of ['Couscous', 'Chorba']) {
+          dishes.push(
+            (await call('post', `/restaurants/${id}/menu/items`, 'owner', { category_id: sections[0], name }).expect(201)).body.data.id
+          );
+        }
+        return { id, sections, dishes };
+      };
+      const { id, sections, dishes } = await build();
+      const other = await build();
+      const order = (who: string, body: object) => call('put', `/owner/restaurants/${id}/menu/order`, who, body);
+
+      await order('owner', { ids: [sections[2], sections[0], sections[1]] }).expect(200);
+      await order('owner', { category_id: sections[0], ids: [dishes[1], dishes[0]] }).expect(200);
+
+      const refused: [string, object, number][] = [
+        ['customer', { ids: sections }, 403],
+        ['owner', { ids: [] }, 400],
+        ['owner', { ids: [sections[0], sections[0]] }, 400],
+        ['owner', { ids: [sections[0], other.sections[0]] }, 404],
+        ['owner', { category_id: sections[1], ids: dishes }, 404],
+        ['owner', { category_id: other.sections[0], ids: other.dishes }, 404],
+      ];
+      for (const [who, body, status] of refused) await order(who, body).expect(status);
+      await request(app).put(`/api/owner/restaurants/${id}/menu/order`).send({ ids: sections }).expect(401);
+
+      const menu = (await request(app).get(`/api/restaurants/${id}/menu`).expect(200)).body.data;
+      expect(menu.map((s: any) => [s.name, s.items.map((i: any) => i.name)])).toEqual([
+        ['Desserts', []],
+        ['Plats', ['Chorba', 'Couscous']],
+        ['Boissons', []],
+      ]);
+    });
+
     it('someone else cannot read the hidden menu or change it', async () => {
       const id = await createRestaurant('owner');
       const section = (await call('post', `/restaurants/${id}/menu/categories`, 'owner', { name: 'Plats' })).body.data.id;
