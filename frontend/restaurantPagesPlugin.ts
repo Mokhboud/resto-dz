@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { translations } from './src/i18n/translations.ts';
 import { restaurantName, wilayaName } from './src/utils/localize.ts';
-import { SITE_URL, restaurantSeo } from './src/utils/seo.ts';
+import { SITE_URL, restaurantPath, restaurantSeo } from './src/utils/seo.ts';
 
 const API = process.env.SEO_API_URL || 'https://resto-dz-backend.onrender.com/api';
 const PAGES = ['/', '/restaurants', '/ranking'];
@@ -72,7 +72,7 @@ export function withHead(html: string, { title, description, url, image, data }:
 export function restaurantHead(restaurant: any): Head {
   const name = restaurantName(restaurant, 'fr');
   const wilaya = wilayaName(restaurant, 'fr');
-  const url = `${SITE_URL}/restaurants/${restaurant.id}`;
+  const url = SITE_URL + restaurantPath(restaurant.id);
   const image = /^https:\/\//.test(restaurant.cover_photo ?? '') ? restaurant.cover_photo : undefined;
   const reviews = Number(restaurant.review_count);
   return {
@@ -136,7 +136,7 @@ export function restaurantPages(): Plugin {
             })
           );
         }
-        const urls = [...PAGES, ...restaurants.map((r) => `/restaurants/${r.id}`)];
+        const urls = [...PAGES, ...restaurants.map((r) => restaurantPath(r.id))];
         await writeFile(
           join(out, 'sitemap.xml'),
           '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

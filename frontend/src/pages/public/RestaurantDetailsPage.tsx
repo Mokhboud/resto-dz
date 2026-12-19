@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../../utils/usePageMeta';
-import { restaurantSeo } from '../../utils/seo';
+import { restaurantPath, restaurantSeo } from '../../utils/seo';
 import { restaurantsApi } from '../../api/restaurants';
 import { useAuthStore } from '../../stores/authStore';
 import PhotoGallery from '../../components/restaurants/PhotoGallery';
@@ -136,7 +136,13 @@ export default function RestaurantDetailsPage() {
       )
     : { title: isLoading ? '' : t('details.unavailable'), description: t('seo.homeText') };
   // Keep pages of hidden restaurants out of search engines
-  usePageMeta(seo.title, seo.description, `/restaurants/${id}`, !restaurant);
+  usePageMeta(seo.title, seo.description, restaurantPath(id!), !restaurant);
+
+  // People copy the address to share it: the link preview needs the final slash
+  useEffect(() => {
+    const { pathname, search, hash } = window.location;
+    if (!pathname.endsWith('/')) window.history.replaceState(window.history.state, '', restaurantPath(id!) + search + hash);
+  }, [id]);
 
   // Owner of *this* restaurant (or an admin), not just anyone with the owner role
   const isAdmin = user?.roles?.some((r) => ['ADMIN', 'SUPER_ADMIN'].includes(r)) ?? false;
