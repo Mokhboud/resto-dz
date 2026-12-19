@@ -29,6 +29,14 @@ export default function HomePage() {
     queryFn: () => restaurantsApi.getRankedRestaurants({ limit: 6 }),
   });
 
+  // Until some restaurants have enough reviews to be ranked, show a few others instead
+  const nothingRanked = rankingData?.data?.length === 0;
+  const { data: discoverData } = useQuery({
+    queryKey: ['home-discover'],
+    queryFn: () => restaurantsApi.getRestaurants({ limit: 6 }),
+    enabled: nothingRanked,
+  });
+
   const { data: nearbyData } = useQuery({
     queryKey: ['nearby-home'],
     queryFn: () =>
@@ -67,7 +75,7 @@ export default function HomePage() {
 
   const categories = categoriesData?.data || [];
   const wilayas = wilayasData?.data || [];
-  const topRanked = rankingData?.data || [];
+  const featured = (nothingRanked ? discoverData : rankingData)?.data || [];
 
   return (
     <div>
@@ -131,13 +139,13 @@ export default function HomePage() {
       <div className="bg-white py-12">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold">{t('home.topRanked')}</h2>
-            <Link to="/ranking" className="text-orange-600 hover:underline">
+            <h2 className="text-2xl font-bold">{t(nothingRanked ? 'home.discover' : 'home.topRanked')}</h2>
+            <Link to={nothingRanked ? '/restaurants' : '/ranking'} className="text-orange-600 hover:underline">
               {t('home.viewAll')}
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {topRanked.map((restaurant: any) => (
+            {featured.map((restaurant: any) => (
               <RestaurantCard key={restaurant.id} restaurant={restaurant} />
             ))}
           </div>

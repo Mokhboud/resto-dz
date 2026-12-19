@@ -10,6 +10,7 @@ import PhotoGallery from '../../components/restaurants/PhotoGallery';
 import PhotoUpload from '../../components/restaurants/PhotoUpload';
 import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
 import { apiClient } from '../../api/client';
+import { authApi } from '../../api/auth';
 import MenuDisplay from '../../components/menu/MenuDisplay';
 import { actionErrorKey } from '../../utils/actionErrors';
 import { dateLocale, localName, restaurantName, weekdayName, wilayaName, isStandardDescription } from '../../utils/localize';
@@ -118,6 +119,16 @@ export default function RestaurantDetailsPage() {
       setReviewComment('');
       alert(t('reviews.submitted'));
     },
+    onError: (err: any) => {
+      // Explained in the form, with a button to get the email again
+      if (err?.response?.data?.errorCode === 'EMAIL_NOT_VERIFIED') return;
+      alert(t(actionErrorKey(err)));
+    },
+  });
+
+  const mustConfirmEmail = (reviewMutation.error as any)?.response?.data?.errorCode === 'EMAIL_NOT_VERIFIED';
+  const resendMutation = useMutation({
+    mutationFn: authApi.resendVerification,
     onError: (err: any) => {
       alert(t(actionErrorKey(err)));
     },
@@ -467,6 +478,23 @@ export default function RestaurantDetailsPage() {
       {showReviewForm && isAuthenticated && (
         <div className="bg-white border rounded-lg p-6 mb-6">
           <h2 className="text-xl font-bold mb-4">{t('restaurant.writeReview')}</h2>
+          {mustConfirmEmail && (
+            <div role="alert" className="bg-orange-50 text-orange-800 p-4 rounded-md mb-4 text-sm">
+              <p>{t('errors.confirmEmail')}</p>
+              {resendMutation.isSuccess ? (
+                <p className="mt-2 font-semibold">{t('reviews.emailSent')}</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => resendMutation.mutate()}
+                  disabled={resendMutation.isPending}
+                  className="mt-2 font-semibold underline disabled:opacity-50"
+                >
+                  {t('reviews.resendEmail')}
+                </button>
+              )}
+            </div>
+          )}
           <form onSubmit={handleSubmitReview}>
             <div className="mb-4">
               <label className="block text-sm font-medium mb-2">{t('feedback.rating')}</label>

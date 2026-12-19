@@ -1,5 +1,6 @@
 import { AppDataSource, Queryable, queryRows } from '../config/database';
 import { withPictures } from './restaurantPictures';
+import { PUBLIC_REVIEWS } from './publicReviews';
 
 export interface OpeningHoursInput {
   /** 0 is Sunday */
@@ -51,7 +52,7 @@ export class RestaurantRepository {
         COUNT(DISTINCT rev.id) as review_count
       FROM restaurants r
       LEFT JOIN wilayas w ON r.wilaya_id = w.id
-      LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
+      LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
       LEFT JOIN restaurant_categories rc ON rc.restaurant_id = r.id
       LEFT JOIN restaurant_cuisines rcu ON rcu.restaurant_id = r.id
       WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
@@ -189,7 +190,7 @@ export class RestaurantRepository {
         COUNT(rev.id) as review_count
       FROM restaurants r
       LEFT JOIN wilayas w ON r.wilaya_id = w.id
-      LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
+      LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
       WHERE r.id = $1 AND r.status = 'ACTIVE' AND r.deleted_at IS NULL
       GROUP BY r.id, w.name_fr, w.name_ar`,
       [id]
@@ -252,7 +253,7 @@ export class RestaurantRepository {
         COUNT(rev.id) as review_count
       FROM restaurants r
       LEFT JOIN wilayas w ON r.wilaya_id = w.id
-      LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
+      LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
       WHERE r.status = 'ACTIVE' AND r.deleted_at IS NULL
         AND r.location IS NOT NULL
         AND ST_DWithin(r.location, ST_SetSRID(ST_MakePoint($1::double precision, $2::double precision), 4326)::geography, $3 * 1000)

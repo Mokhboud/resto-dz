@@ -45,6 +45,11 @@ export const authApi = {
     return response.data;
   },
 
+  async resendVerification() {
+    const response = await apiClient.post('/auth/resend-verification', { language: i18n.language });
+    return response.data;
+  },
+
   async logout(refreshToken: string) {
     const response = await apiClient.post('/auth/logout', { refreshToken });
     return response.data;

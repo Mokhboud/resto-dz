@@ -30,14 +30,15 @@ export default function RankingPage() {
 
   const restaurants = data?.data || [];
   const meta = data?.meta;
+  const minReviews = meta?.min_reviews_to_rank ?? 3;
   const wilayas = wilayasData?.data || [];
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">🏆 {t('ranking.title')}</h1>
       <p className="text-gray-500 mb-8">
-        {t('ranking.explain')}
-        {meta && <> • {t('ranking.average', { n: meta.global_average_rating })}</>}
+        {t('ranking.explain')} {t('ranking.minimum', { n: minReviews })}
+        {meta && restaurants.length > 0 && <> • {t('ranking.average', { n: meta.global_average_rating })}</>}
         <br />
         <span className="text-xs">{t('ranking.pictureNote')}</span>
       </p>
@@ -59,6 +60,16 @@ export default function RankingPage() {
 
       {isLoading ? (
         <div className="text-center py-12">{t('common.loading')}</div>
+      ) : data && restaurants.length === 0 ? (
+        <div className="bg-white border rounded-lg p-8 text-center">
+          <p className="text-gray-600 mb-4">{t('ranking.empty', { n: minReviews })}</p>
+          <Link
+            to={wilayaId ? `/restaurants?wilaya_id=${wilayaId}` : '/restaurants'}
+            className="inline-block px-6 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700"
+          >
+            {t('ranking.findRestaurant')}
+          </Link>
+        </div>
       ) : (
         <div className="space-y-4">
           {restaurants.map((restaurant: any) => (

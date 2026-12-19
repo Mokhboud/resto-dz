@@ -17,7 +17,7 @@ import { ReportController } from '../controllers/reportController';
 import { ImportController } from '../controllers/importController';
 import { PhotoController } from '../controllers/photoController';
 import { uploadImage } from '../middleware/upload';
-import { authRateLimiter, writeRateLimiter, uploadRateLimiter } from '../middleware/rateLimiter';
+import { authRateLimiter, registerRateLimiter, writeRateLimiter, uploadRateLimiter } from '../middleware/rateLimiter';
 import { NotificationController } from '../controllers/notificationController';
 import { EnhancedImportController } from '../controllers/enhancedImportController';
 import { VisitController } from '../controllers/visitController';
@@ -65,7 +65,7 @@ router.get('/health', (req, res) => {
 });
 
 // Auth routes
-router.post('/auth/register', authRateLimiter, authController.register.bind(authController));
+router.post('/auth/register', authRateLimiter, registerRateLimiter, authController.register.bind(authController));
 router.post('/auth/login', authRateLimiter, authController.login.bind(authController));
 router.post('/auth/refresh', authRateLimiter, authController.refresh.bind(authController));
 router.post('/auth/logout', authController.logout.bind(authController));

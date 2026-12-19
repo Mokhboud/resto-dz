@@ -1,4 +1,5 @@
 import { AppDataSource } from '../config/database';
+import { PUBLIC_REVIEWS } from '../repositories/publicReviews';
 import { AppError } from '../middleware/errorHandler';
 import { RestaurantRepository } from '../repositories/restaurantRepository';
 
@@ -60,7 +61,7 @@ export class FavoriteService {
       FROM favorites f
       JOIN restaurants r ON r.id = f.restaurant_id
       LEFT JOIN wilayas w ON r.wilaya_id = w.id
-      LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
+      LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
       WHERE f.user_id = $1 AND r.deleted_at IS NULL
       GROUP BY f.restaurant_id, r.id, w.name_fr, w.name_ar, f.created_at
       ORDER BY f.created_at DESC

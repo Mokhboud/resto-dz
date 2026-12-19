@@ -41,6 +41,21 @@ export const authRateLimiter = rateLimit({
   ...trustProxyValidation,
 });
 
+// New accounts, so one person cannot create many to write fake reviews.
+// Not too strict: many mobile users share one IP (see userOrIpKey below).
+export const registerRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10, // 10 new accounts per hour
+  message: {
+    success: false,
+    message: 'Too many new accounts. Please try again later.',
+    errorCode: 'RATE_LIMIT_EXCEEDED',
+  },
+  skipFailedRequests: true, // A typing mistake in the form creates no account
+  ...persistentStore('register:'),
+  ...trustProxyValidation,
+});
+
 /**
  * Key by user ID when the route is authenticated (the limiter runs after
  * `authenticate`), otherwise by IP. Many Algerian mobile users share an IP

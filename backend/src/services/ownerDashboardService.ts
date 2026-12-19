@@ -1,4 +1,5 @@
 import { AppDataSource } from '../config/database';
+import { PUBLIC_REVIEWS } from '../repositories/publicReviews';
 import { AppError } from '../middleware/errorHandler';
 
 export class OwnerDashboardService {
@@ -27,8 +28,7 @@ export class OwnerDashboardService {
       FROM restaurants r
       LEFT JOIN (
         SELECT restaurant_id, COUNT(*) as review_count, AVG(overall_rating) as avg_rating
-        FROM reviews
-        WHERE status = 'PUBLISHED'
+        FROM ${PUBLIC_REVIEWS} rev
         GROUP BY restaurant_id
       ) rev_stats ON rev_stats.restaurant_id = r.id
       LEFT JOIN (
@@ -71,7 +71,7 @@ export class OwnerDashboardService {
         COUNT(rev.id) as review_count,
         (SELECT COUNT(*) FROM favorites f WHERE f.restaurant_id = r.id) as favorite_count
       FROM restaurants r
-      LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
+      LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
       WHERE ${whereClause} AND r.deleted_at IS NULL
       GROUP BY r.id
       ORDER BY r.created_at DESC`,
@@ -102,7 +102,7 @@ export class OwnerDashboardService {
         COUNT(rev.id) as review_count,
         (SELECT COUNT(*) FROM favorites f WHERE f.restaurant_id = r.id) as favorite_count
       FROM restaurants r
-      LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
+      LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
       WHERE ${whereClause} AND r.deleted_at IS NULL
       GROUP BY r.id`,
       params

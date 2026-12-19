@@ -49,6 +49,7 @@ describe('Auth hardening & review updates (integration)', () => {
     userId = res.body.data.user.id;
     accessToken = res.body.data.tokens.accessToken;
     refreshToken = res.body.data.tokens.refreshToken;
+    await AppDataSource.query(`UPDATE users SET email_verified = true WHERE id = $1`, [userId]);
   });
 
   afterAll(async () => {

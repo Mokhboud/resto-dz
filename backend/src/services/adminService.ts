@@ -1,4 +1,5 @@
 import { AppDataSource, queryRows } from '../config/database';
+import { PUBLIC_REVIEWS } from '../repositories/publicReviews';
 import { AppError } from '../middleware/errorHandler';
 
 export class AdminService {
@@ -216,7 +217,7 @@ export class AdminService {
         COUNT(rev.id) as review_count,
         u.email as owner_email
       FROM restaurants r
-      LEFT JOIN reviews rev ON rev.restaurant_id = r.id AND rev.status = 'PUBLISHED'
+      LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
       LEFT JOIN users u ON u.id = r.owner_id
       ${whereClause}
       GROUP BY r.id, u.email
