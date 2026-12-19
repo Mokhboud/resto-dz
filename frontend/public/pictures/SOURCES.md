@@ -43,6 +43,13 @@ All are CC0 or public domain: free to use, no credit required. They were cropped
 | coffee-4.webp | [Coffee and Friends (Unsplash)](https://commons.wikimedia.org/wiki/File:Coffee_and_Friends_%28Unsplash%29.jpg) | Nathan Dumlao nate_dumlao | CC0 |
 | fries-1.webp | [French fries](https://www.flickr.com/photos/135396164@N05/28797740110) | freestocks.org | CC0 |
 | fries-2.webp | [패스트푸드 감자튀김 Fastfood French fries](https://www.flickr.com/photos/137346712@N07/25434078495) | CC0photo | CC0 |
+| fries-3.webp | [Falafel and samun sandwich Erbil, the Kurdistan Region DSF4363](https://commons.wikimedia.org/wiki/File:Falafel_and_samun_sandwich_Erbil,_the_Kurdistan_Region_DSF4363.jpg) | Levi Meir Clancy | CC0 |
+| fries-4.webp | [Falafel roll at Agasi, Lajpat Nagar (July 2025)](https://commons.wikimedia.org/wiki/File:Falafel_roll_at_Agasi,_Lajpat_Nagar_%28July_2025%29.jpg) | Contrapunctus-1 | CC0 |
+| fries-5.webp | [Falafel & Hummus Wrap - Lavash 2024-08-19](https://commons.wikimedia.org/wiki/File:Falafel_%26_Hummus_Wrap_-_Lavash_2024-08-19.jpg) | Andy Li | CC0 |
+| fries-6.webp | [Panini sandwich in a restaurant](https://commons.wikimedia.org/wiki/File:Panini_sandwich_in_a_restaurant.JPG) | Tomwsulcer | CC0 |
+| fries-7.webp | [Panini (Spinach, mushrooms & fresh tomato) - Breakfast At Tiffany's Brighton 2023-11-23](https://commons.wikimedia.org/wiki/File:Panini_%28Spinach,_mushrooms_%26_fresh_tomato%29_-_Breakfast_At_Tiffany%27s_Brighton_2023-11-23.jpg) | Andy Li | CC0 |
+| fries-8.webp | [Street Food Sandwich (Unsplash)](https://commons.wikimedia.org/wiki/File:Street_Food_Sandwich_%28Unsplash%29.jpg) | Lluís Domingo lluisdomingo | CC0 |
+| fries-9.webp | [Veggie burger on plate (Unsplash)](https://commons.wikimedia.org/wiki/File:Veggie_burger_on_plate_%28Unsplash%29.jpg) | Markus Spiske markusspiske | CC0 |
 | couscous-1.webp | [Couscous osbanes de sardines](https://commons.wikimedia.org/wiki/File:Couscous_osbanes_de_sardines.jpg) | DrRachT | CC0 |
 | couscous-2.webp | [Couscous with Chicken and Vegetable Stew](https://commons.wikimedia.org/wiki/File:Couscous_with_Chicken_and_Vegetable_Stew.JPG) | Miansari66 | CC0 |
 | couscous-3.webp | [Chicken Tajine](https://commons.wikimedia.org/wiki/File:Chicken_Tajine.jpg) | AnnaVie | CC0 |
@@ -53,3 +60,5 @@ All are CC0 or public domain: free to use, no credit required. They were cropped
 | plate-4.webp | [Stained glass lamp over table (Unsplash)](https://commons.wikimedia.org/wiki/File:Stained_glass_lamp_over_table_%28Unsplash%29.jpg) | Ehud Neuhaus paramir | CC0 |
 | plate-5.webp | [Adam Jaime 2016-08-04 (Unsplash)](https://commons.wikimedia.org/wiki/File:Adam_Jaime_2016-08-04_%28Unsplash%29.jpg) | Adam Jaime arobj | CC0 |
 | plate-6.webp | [Brooke Lark 2017-03-27 (Unsplash)](https://commons.wikimedia.org/wiki/File:Brooke_Lark_2017-03-27_%28Unsplash%29.jpg) | Brooke Lark brookelark | CC0 |
+| plate-7.webp | [Restaurant Patio Furniture (Unsplash)](https://commons.wikimedia.org/wiki/File:Restaurant_Patio_Furniture_%28Unsplash%29.jpg) | rawpixel.com rawpixel | CC0 |
+| plate-8.webp | [Bread on the Table (Unsplash)](https://commons.wikimedia.org/wiki/File:Bread_on_the_Table_%28Unsplash%29.jpg) | Brooke Cagle brookecagle | CC0 |
