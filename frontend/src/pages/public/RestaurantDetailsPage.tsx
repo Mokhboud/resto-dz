@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { usePageMeta } from '../../utils/usePageMeta';
+import { restaurantSeo } from '../../utils/seo';
 import { restaurantsApi } from '../../api/restaurants';
 import { useAuthStore } from '../../stores/authStore';
 import PhotoGallery from '../../components/restaurants/PhotoGallery';
@@ -124,6 +126,17 @@ export default function RestaurantDetailsPage() {
   const restaurant = restaurantData?.data;
   const reviews = reviewsData?.data || [];
   const coverPhoto = restaurant?.photos?.find((photo: any) => photo.is_cover) ?? restaurant?.photos?.[0];
+
+  const seo = restaurant
+    ? restaurantSeo(
+        restaurant,
+        restaurantName(restaurant, i18n.language),
+        wilayaName(restaurant, i18n.language),
+        (key, values) => t(key, values)
+      )
+    : { title: isLoading ? '' : t('details.unavailable'), description: t('seo.homeText') };
+  // Keep pages of hidden restaurants out of search engines
+  usePageMeta(seo.title, seo.description, `/restaurants/${id}`, !restaurant);
 
   // Owner of *this* restaurant (or an admin), not just anyone with the owner role
   const isAdmin = user?.roles?.some((r) => ['ADMIN', 'SUPER_ADMIN'].includes(r)) ?? false;

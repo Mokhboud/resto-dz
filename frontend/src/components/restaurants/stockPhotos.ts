@@ -6,7 +6,7 @@ import type { Kind } from './DefaultPicture';
  * All are free to use (CC0 or public domain). Sources: public/pictures/SOURCES.md
  */
 const COUNTS: Record<Kind, number> = {
-  pizza: 4, burger: 4, fish: 4, grill: 4, chicken: 3, kebab: 3, pasta: 3,
+  pizza: 4, burger: 4, fish: 4, grill: 3, chicken: 3, kebab: 3, pasta: 2,
   asian: 3, sweets: 4, coffee: 4, fries: 9, couscous: 4, plate: 8,
 };
 

@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { usePageMeta } from '../../utils/usePageMeta';
 import { restaurantsApi } from '../../api/restaurants';
 import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
 import { localName, restaurantName, wilayaName } from '../../utils/localize';
 
 export default function RankingPage() {
   const { t, i18n } = useTranslation();
+  usePageMeta(t('seo.rankingTitle'), t('seo.homeText'), '/ranking');
   const [wilayaId, setWilayaId] = useState('');
   const [page] = useState(1);
 
