@@ -20,13 +20,13 @@ type AnswerText = Record<'subject' | 'title' | 'intro' | 'button', string>;
 const ANSWERS: Record<EmailLanguage, { approved: AnswerText; rejected: AnswerText; menu: string; hours: string }> = {
   fr: {
     approved: {
-      subject: 'Votre demande est acceptée - Resto DZ',
+      subject: 'Votre demande est acceptée - Neklo',
       title: 'Vous pouvez gérer votre restaurant',
-      intro: 'Vous êtes maintenant propriétaire de « {{name}} » sur Resto DZ. Vous pouvez changer ses informations, son menu, ses horaires et ses photos.',
+      intro: 'Vous êtes maintenant propriétaire de « {{name}} » sur Neklo. Vous pouvez changer ses informations, son menu, ses horaires et ses photos.',
       button: 'Gérer mon restaurant',
     },
     rejected: {
-      subject: 'Réponse à votre demande - Resto DZ',
+      subject: 'Réponse à votre demande - Neklo',
       title: 'Demande non acceptée',
       intro: 'Nous n’avons pas pu confirmer que « {{name}} » vous appartient. Si c’est une erreur, envoyez une nouvelle demande avec votre numéro de téléphone et plus de détails.',
       button: 'Voir le restaurant',
@@ -36,13 +36,13 @@ const ANSWERS: Record<EmailLanguage, { approved: AnswerText; rejected: AnswerTex
   },
   ar: {
     approved: {
-      subject: 'تم قبول طلبك - Resto DZ',
+      subject: 'تم قبول طلبك - ناكلو',
       title: 'يمكنك الآن إدارة مطعمك',
       intro: 'أنت الآن مالك «{{name}}» على الموقع. يمكنك تغيير معلوماته وقائمة طعامه وساعات عمله وصوره.',
       button: 'إدارة مطعمي',
     },
     rejected: {
-      subject: 'الرد على طلبك - Resto DZ',
+      subject: 'الرد على طلبك - ناكلو',
       title: 'لم يُقبل الطلب',
       intro: 'لم نتمكن من التأكد من أن «{{name}}» ملك لك. إذا كان هذا خطأ، فأرسل طلبًا جديدًا مع رقم هاتفك وتفاصيل أكثر.',
       button: 'عرض المطعم',
@@ -52,13 +52,13 @@ const ANSWERS: Record<EmailLanguage, { approved: AnswerText; rejected: AnswerTex
   },
   en: {
     approved: {
-      subject: 'Your request is accepted - Resto DZ',
+      subject: 'Your request is accepted - Neklo',
       title: 'You can manage your restaurant',
-      intro: 'You are now the owner of "{{name}}" on Resto DZ. You can change its information, menu, opening hours and photos.',
+      intro: 'You are now the owner of "{{name}}" on Neklo. You can change its information, menu, opening hours and photos.',
       button: 'Manage my restaurant',
     },
     rejected: {
-      subject: 'Answer to your request - Resto DZ',
+      subject: 'Answer to your request - Neklo',
       title: 'Request not accepted',
       intro: 'We could not confirm that "{{name}}" belongs to you. If this is a mistake, send a new request with your phone number and more details.',
       button: 'See the restaurant',
@@ -72,15 +72,15 @@ const TEXTS: Record<EmailLanguage, { hello: string; verify: EmailText; reset: Em
   fr: {
     hello: 'Bonjour',
     verify: {
-      subject: 'Confirmez votre adresse e-mail - Resto DZ',
-      title: 'Bienvenue sur Resto DZ !',
+      subject: 'Confirmez votre adresse e-mail - Neklo',
+      title: 'Bienvenue sur Neklo !',
       intro: 'Confirmez votre adresse e-mail pour terminer votre inscription.',
       button: 'Confirmer mon adresse',
       expires: 'Ce lien est valable 24 heures.',
       ignore: 'Si vous n’avez pas créé ce compte, ignorez cet e-mail.',
     },
     reset: {
-      subject: 'Réinitialisez votre mot de passe - Resto DZ',
+      subject: 'Réinitialisez votre mot de passe - Neklo',
       title: 'Nouveau mot de passe',
       intro: 'Vous avez demandé à changer votre mot de passe. Cliquez sur le bouton pour en choisir un nouveau.',
       button: 'Choisir un mot de passe',
@@ -91,15 +91,15 @@ const TEXTS: Record<EmailLanguage, { hello: string; verify: EmailText; reset: Em
   ar: {
     hello: 'مرحبًا',
     verify: {
-      subject: 'تأكيد بريدك الإلكتروني - Resto DZ',
-      title: 'أهلًا بك في دليل مطاعم الجزائر!',
+      subject: 'تأكيد بريدك الإلكتروني - ناكلو',
+      title: 'أهلًا بك في ناكلو!',
       intro: 'أكّد بريدك الإلكتروني لإكمال تسجيلك.',
       button: 'تأكيد البريد الإلكتروني',
       expires: 'هذا الرابط صالح لمدة 24 ساعة.',
       ignore: 'إذا لم تنشئ هذا الحساب، فتجاهل هذه الرسالة.',
     },
     reset: {
-      subject: 'إعادة تعيين كلمة المرور - Resto DZ',
+      subject: 'إعادة تعيين كلمة المرور - ناكلو',
       title: 'كلمة مرور جديدة',
       intro: 'لقد طلبت تغيير كلمة المرور. اضغط على الزر لاختيار كلمة مرور جديدة.',
       button: 'اختيار كلمة المرور',
@@ -110,15 +110,15 @@ const TEXTS: Record<EmailLanguage, { hello: string; verify: EmailText; reset: Em
   en: {
     hello: 'Hello',
     verify: {
-      subject: 'Confirm your email address - Resto DZ',
-      title: 'Welcome to Resto DZ!',
+      subject: 'Confirm your email address - Neklo',
+      title: 'Welcome to Neklo!',
       intro: 'Confirm your email address to complete your registration.',
       button: 'Confirm my address',
       expires: 'This link works for 24 hours.',
       ignore: 'If you did not create this account, ignore this email.',
     },
     reset: {
-      subject: 'Reset your password - Resto DZ',
+      subject: 'Reset your password - Neklo',
       title: 'New password',
       intro: 'You asked to change your password. Click the button to choose a new one.',
       button: 'Choose a password',
@@ -228,7 +228,7 @@ class EmailService {
   private async sendMail({ to, subject, html }: { to: string; subject: string; html: string }) {
     try {
       const info = await this.transporter.sendMail({
-        from: `"Resto DZ" <${process.env.SMTP_FROM || 'no-reply@restodz.dz'}>`,
+        from: `"Neklo" <${process.env.SMTP_FROM || 'no-reply@restodz.dz'}>`,
         to,
         subject,
         html,
@@ -255,7 +255,7 @@ const page = (
   footer: string[]
 ) => `
   <div lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: ${language === 'ar' ? 'right' : 'left'};">
-    <h1 style="color: #ea580c;">🇩🇿 Resto DZ</h1>
+    <h1 style="color: #ea580c;">🇩🇿 Neklo</h1>
     <h2>${text.title}</h2>
     <p>${TEXTS[language].hello} <bdi>${escapeHtml(firstName)}</bdi>${language === 'ar' ? '،' : ','}</p>
     <p>${text.intro}</p>
