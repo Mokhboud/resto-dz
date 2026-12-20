@@ -186,13 +186,14 @@ export default function RestaurantDetailsPage() {
     );
   }
 
-  // Phone numbers on older records were not checked and some are invented, so
-  // only show contact details from the map import or from the owner
-  const contactIsReliable = !!restaurant.imported_at || !!restaurant.owner_id;
-  const phone = contactIsReliable ? restaurant.phone : null;
+  // Phone numbers and hours on older records were not checked and many are invented, so
+  // only show the ones from the map import or from the owner
+  const infoIsReliable = !!restaurant.imported_at || !!restaurant.owner_id;
+  const openingHours = infoIsReliable ? (restaurant.opening_hours ?? []) : [];
+  const phone = infoIsReliable ? restaurant.phone : null;
   const whatsapp = phone ? whatsappNumber(phone) : null;
   const website =
-    contactIsReliable && /^https?:\/\//i.test(restaurant.website || '') ? restaurant.website : null;
+    infoIsReliable && /^https?:\/\//i.test(restaurant.website || '') ? restaurant.website : null;
 
   const handleSubmitReview = (e: React.FormEvent) => {
     e.preventDefault();
@@ -253,7 +254,7 @@ export default function RestaurantDetailsPage() {
               {t('restaurant.verified')}
             </span>
           )}
-          <OpenBadge hours={restaurant.opening_hours ?? []} />
+          <OpenBadge hours={openingHours} />
         </div>
 
         {/* Contact, map and share */}
@@ -473,11 +474,11 @@ export default function RestaurantDetailsPage() {
       </div>
 
       {/* Opening Hours */}
-      {restaurant.opening_hours?.length > 0 && (
+      {openingHours.length > 0 && (
       <div className="bg-white border rounded-lg p-6 mb-6">
         <h2 className="text-xl font-bold mb-4">{t('restaurant.hours')}</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-2">
-          {hoursByDay(restaurant.opening_hours || []).map(({ day, rows }) => (
+          {hoursByDay(openingHours).map(({ day, rows }) => (
             <div key={day} className="flex justify-between gap-4 text-sm">
               <span className="font-medium">{weekdayName(day, i18n.language)}</span>
               <span className="text-gray-600 text-end">
