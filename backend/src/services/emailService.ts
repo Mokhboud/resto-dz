@@ -20,13 +20,13 @@ type AnswerText = Record<'subject' | 'title' | 'intro' | 'button', string>;
 const ANSWERS: Record<EmailLanguage, { approved: AnswerText; rejected: AnswerText; menu: string; hours: string }> = {
   fr: {
     approved: {
-      subject: 'Votre demande est acceptée - Neklo',
+      subject: 'Votre demande est acceptée - Naklou',
       title: 'Vous pouvez gérer votre restaurant',
-      intro: 'Vous êtes maintenant propriétaire de « {{name}} » sur Neklo. Vous pouvez changer ses informations, son menu, ses horaires et ses photos.',
+      intro: 'Vous êtes maintenant propriétaire de « {{name}} » sur Naklou. Vous pouvez changer ses informations, son menu, ses horaires et ses photos.',
       button: 'Gérer mon restaurant',
     },
     rejected: {
-      subject: 'Réponse à votre demande - Neklo',
+      subject: 'Réponse à votre demande - Naklou',
       title: 'Demande non acceptée',
       intro: 'Nous n’avons pas pu confirmer que « {{name}} » vous appartient. Si c’est une erreur, envoyez une nouvelle demande avec votre numéro de téléphone et plus de détails.',
       button: 'Voir le restaurant',
@@ -52,13 +52,13 @@ const ANSWERS: Record<EmailLanguage, { approved: AnswerText; rejected: AnswerTex
   },
   en: {
     approved: {
-      subject: 'Your request is accepted - Neklo',
+      subject: 'Your request is accepted - Naklou',
       title: 'You can manage your restaurant',
-      intro: 'You are now the owner of "{{name}}" on Neklo. You can change its information, menu, opening hours and photos.',
+      intro: 'You are now the owner of "{{name}}" on Naklou. You can change its information, menu, opening hours and photos.',
       button: 'Manage my restaurant',
     },
     rejected: {
-      subject: 'Answer to your request - Neklo',
+      subject: 'Answer to your request - Naklou',
       title: 'Request not accepted',
       intro: 'We could not confirm that "{{name}}" belongs to you. If this is a mistake, send a new request with your phone number and more details.',
       button: 'See the restaurant',
@@ -72,15 +72,15 @@ const TEXTS: Record<EmailLanguage, { hello: string; verify: EmailText; reset: Em
   fr: {
     hello: 'Bonjour',
     verify: {
-      subject: 'Confirmez votre adresse e-mail - Neklo',
-      title: 'Bienvenue sur Neklo !',
+      subject: 'Confirmez votre adresse e-mail - Naklou',
+      title: 'Bienvenue sur Naklou !',
       intro: 'Confirmez votre adresse e-mail pour terminer votre inscription.',
       button: 'Confirmer mon adresse',
       expires: 'Ce lien est valable 24 heures.',
       ignore: 'Si vous n’avez pas créé ce compte, ignorez cet e-mail.',
     },
     reset: {
-      subject: 'Réinitialisez votre mot de passe - Neklo',
+      subject: 'Réinitialisez votre mot de passe - Naklou',
       title: 'Nouveau mot de passe',
       intro: 'Vous avez demandé à changer votre mot de passe. Cliquez sur le bouton pour en choisir un nouveau.',
       button: 'Choisir un mot de passe',
@@ -110,15 +110,15 @@ const TEXTS: Record<EmailLanguage, { hello: string; verify: EmailText; reset: Em
   en: {
     hello: 'Hello',
     verify: {
-      subject: 'Confirm your email address - Neklo',
-      title: 'Welcome to Neklo!',
+      subject: 'Confirm your email address - Naklou',
+      title: 'Welcome to Naklou!',
       intro: 'Confirm your email address to complete your registration.',
       button: 'Confirm my address',
       expires: 'This link works for 24 hours.',
       ignore: 'If you did not create this account, ignore this email.',
     },
     reset: {
-      subject: 'Reset your password - Neklo',
+      subject: 'Reset your password - Naklou',
       title: 'New password',
       intro: 'You asked to change your password. Click the button to choose a new one.',
       button: 'Choose a password',
@@ -228,7 +228,7 @@ class EmailService {
   private async sendMail({ to, subject, html }: { to: string; subject: string; html: string }) {
     try {
       const info = await this.transporter.sendMail({
-        from: `"Neklo" <${process.env.SMTP_FROM || 'no-reply@restodz.dz'}>`,
+        from: `"Naklou" <${process.env.SMTP_FROM || 'no-reply@restodz.dz'}>`,
         to,
         subject,
         html,
@@ -255,7 +255,7 @@ const page = (
   footer: string[]
 ) => `
   <div lang="${language}" dir="${language === 'ar' ? 'rtl' : 'ltr'}" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; text-align: ${language === 'ar' ? 'right' : 'left'};">
-    <h1 style="color: #ea580c;">🇩🇿 Neklo</h1>
+    <h1 style="color: #ea580c;">🇩🇿 Naklou</h1>
     <h2>${text.title}</h2>
     <p>${TEXTS[language].hello} <bdi>${escapeHtml(firstName)}</bdi>${language === 'ar' ? '،' : ','}</p>
     <p>${text.intro}</p>
