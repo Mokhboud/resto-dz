@@ -2,6 +2,12 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <!-- The site moved: the old address opens the same page at the new one -->
+    <script>
+      if (location.hostname === 'resto-dz-frontend.onrender.com') {
+        location.replace('https://naklou.onrender.com' + location.pathname + location.search + location.hash);
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Naklou – Les restaurants d’Algérie</title>
