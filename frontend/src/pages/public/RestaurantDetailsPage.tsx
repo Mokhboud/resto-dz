@@ -3,15 +3,18 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../../utils/usePageMeta';
-import { restaurantPath, restaurantSeo } from '../../utils/seo';
+import { SITE_URL, restaurantPath, restaurantSeo } from '../../utils/seo';
 import { restaurantsApi } from '../../api/restaurants';
 import { useAuthStore } from '../../stores/authStore';
+import OpenBadge from '../../components/restaurants/OpenBadge';
+import ShareButton from '../../components/restaurants/ShareButton';
 import PhotoGallery from '../../components/restaurants/PhotoGallery';
 import PhotoUpload from '../../components/restaurants/PhotoUpload';
 import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
 import { apiClient } from '../../api/client';
 import { authApi } from '../../api/auth';
 import MenuDisplay from '../../components/menu/MenuDisplay';
+import { telNumber, whatsappNumber } from '../../utils/phone';
 import { actionErrorKey } from '../../utils/actionErrors';
 import { dateLocale, localName, restaurantName, weekdayName, wilayaName, isStandardDescription } from '../../utils/localize';
 
@@ -24,6 +27,8 @@ const REPORT_REASONS = [
   'DUPLICATE',
   'OTHER',
 ];
+
+const actionClass = 'inline-block px-4 py-2 rounded-md text-sm transition';
 
 /** Rows grouped by day, in the order received, so a day with two time ranges shows on one line */
 function hoursByDay(rows: any[]) {
@@ -185,6 +190,7 @@ export default function RestaurantDetailsPage() {
   // only show contact details from the map import or from the owner
   const contactIsReliable = !!restaurant.imported_at || !!restaurant.owner_id;
   const phone = contactIsReliable ? restaurant.phone : null;
+  const whatsapp = phone ? whatsappNumber(phone) : null;
   const website =
     contactIsReliable && /^https?:\/\//i.test(restaurant.website || '') ? restaurant.website : null;
 
@@ -247,49 +253,62 @@ export default function RestaurantDetailsPage() {
               {t('restaurant.verified')}
             </span>
           )}
+          <OpenBadge hours={restaurant.opening_hours ?? []} />
         </div>
 
-        {(phone || website) && (
-          <div className="flex flex-wrap gap-4 mt-4 text-sm">
-            {phone && (
-              <a href={`tel:${phone}`} className="text-orange-600 hover:underline">
-                📞 <bdi dir="ltr">{phone}</bdi>
-              </a>
-            )}
-            {website && (
+        {/* Contact, map and share */}
+        <div className="flex flex-wrap gap-2 mt-4">
+          {phone && (
+            <a href={`tel:${telNumber(phone)}`} className={`${actionClass} bg-orange-600 text-white hover:bg-orange-700`}>
+              📞 {t('details.call')} <bdi dir="ltr">{phone}</bdi>
+            </a>
+          )}
+          {whatsapp && (
+            <a
+              href={`https://wa.me/${whatsapp}`}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className={`${actionClass} bg-green-700 text-white hover:bg-green-800`}
+            >
+              💬 {t('details.whatsapp')}
+            </a>
+          )}
+          {restaurant.latitude && restaurant.longitude && (
+            <>
               <a
-                href={website}
+                href={`https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}`}
                 target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="text-orange-600 hover:underline"
+                rel="noopener noreferrer"
+                className={`${actionClass} bg-blue-600 text-white hover:bg-blue-700`}
               >
-                🌐 {t('details.website')}
+                🚗 {t('details.directions')}
               </a>
-            )}
-          </div>
-        )}
-
-        {/* Google Maps Buttons */}
-        {restaurant.latitude && restaurant.longitude && (
-          <div className="flex flex-wrap gap-2 mt-4">
+              <a
+                href={`https://www.google.com/maps?q=${restaurant.latitude},${restaurant.longitude}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${actionClass} bg-gray-100 text-gray-800 hover:bg-gray-200`}
+              >
+                🗺️ {t('details.googleMaps')}
+              </a>
+            </>
+          )}
+          {website && (
             <a
-              href={`https://www.google.com/maps?q=${restaurant.latitude},${restaurant.longitude}`}
+              href={website}
               target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition"
+              rel="noopener noreferrer nofollow"
+              className={`${actionClass} bg-gray-100 text-gray-800 hover:bg-gray-200`}
             >
-              🗺️ {t('details.googleMaps')}
+              🌐 {t('details.website')}
             </a>
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${restaurant.latitude},${restaurant.longitude}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 bg-green-600 text-white rounded-md text-sm hover:bg-green-700 transition"
-            >
-              🚗 {t('details.directions')}
-            </a>
-          </div>
-        )}
+          )}
+          <ShareButton
+            title={restaurantName(restaurant, i18n.language)}
+            url={SITE_URL + restaurantPath(restaurant.id)}
+            className={`${actionClass} bg-gray-100 text-gray-800 hover:bg-gray-200`}
+          />
+        </div>
 
         {/* Description */}
         <div className="mt-4">
