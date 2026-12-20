@@ -1,4 +1,4 @@
-\# 🇩🇿 Resto DZ
+\# 🇩🇿 Neklo
 
 
 
@@ -6,7 +6,7 @@
 
 
 
-Resto DZ is an Algerian restaurant discovery, review, rating, and ranking platform built with modern web technologies and designed for scalability.
+Neklo is an Algerian restaurant discovery, review, rating, and ranking platform built with modern web technologies and designed for scalability.
 
 
 

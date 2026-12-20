@@ -27,7 +27,7 @@ const startServer = async () => {
 
     // Start server
     app.listen(PORT, () => {
-      logger.info(`🚀 Resto DZ API server is running on port ${PORT}`);
+      logger.info(`🚀 Neklo API server is running on port ${PORT}`);
       logger.info(`Health check: http://localhost:${PORT}/api/health`);
       logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
     });

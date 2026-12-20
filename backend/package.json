@@ -1,7 +1,7 @@
 {
   "name": "resto-dz-backend",
   "version": "1.0.0",
-  "description": "Resto DZ - Algerian Restaurant Discovery Platform API",
+  "description": "Neklo - Algerian Restaurant Discovery Platform API",
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc && npm run bundle",
