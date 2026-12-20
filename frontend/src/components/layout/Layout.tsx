@@ -3,6 +3,7 @@ import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import NotificationBell from '../notifications/NotificationBell';
 import LanguageSwitcher from './LanguageSwitcher';
+import InstallButton from './InstallButton';
 import FeedbackForm from '../feedback/FeedbackForm';
 import { useTranslation } from 'react-i18next';
 
@@ -161,6 +162,7 @@ export default function Layout() {
 
       <footer className="bg-white border-t">
         <div className="max-w-7xl mx-auto px-4 py-8 text-center text-gray-500 text-sm">
+          <InstallButton />
           {t('footer.text')}
           <p className="mt-2 text-xs">
             {t('footer.mapData')}{' '}
