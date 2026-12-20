@@ -42,7 +42,7 @@ export default function RestaurantsPage() {
 
   const { data: nearbyData, isLoading: nearbyLoading } = useQuery({
     queryKey: ['nearby-list', nearbyLat, nearbyLng],
-    queryFn: () => restaurantsApi.getNearbyRestaurants(nearbyLat, nearbyLng, 20),
+    queryFn: () => restaurantsApi.getNearbyRestaurants(nearbyLat, nearbyLng, 50),
     enabled: nearbyMode && nearbyLat > 0 && nearbyLng !== 0,
   });
 
@@ -244,7 +244,7 @@ export default function RestaurantsPage() {
 
           {!loading && restaurants.length === 0 && (
             <div className="text-center py-12">
-              <div className="text-gray-500">{t('list.none')}</div>
+              <div className="text-gray-500">{t(nearbyMode ? 'list.noneNearby' : 'list.none')}</div>
             </div>
           )}
 

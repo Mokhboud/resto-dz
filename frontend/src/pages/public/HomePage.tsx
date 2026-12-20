@@ -8,11 +8,13 @@ import RestaurantCard from '../../components/restaurants/RestaurantCard';
 import CategoryCard from '../../components/restaurants/CategoryCard';
 import { sortCategories } from '../../components/restaurants/stockPhotos';
 import { localName } from '../../utils/localize';
+import { findPosition, type PositionProblem } from '../../utils/findPosition';
 
 export default function HomePage() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [positionProblem, setPositionProblem] = useState<PositionProblem | null>(null);
   const { t, i18n } = useTranslation();
   usePageMeta(t('seo.homeTitle'), t('seo.homeText'), '/');
 
@@ -39,40 +41,22 @@ export default function HomePage() {
     enabled: nothingRanked,
   });
 
-  const { data: nearbyData } = useQuery({
-    queryKey: ['nearby-home'],
-    queryFn: () =>
-      restaurantsApi.getNearbyRestaurants(userLocation!.lat, userLocation!.lng, 10),
-    enabled: !!userLocation,
-  });
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     navigate(`/restaurants?search=${encodeURIComponent(searchTerm)}`);
   };
 
-  const handleLocationSearch = () => {
-    if (!navigator.geolocation) {
-      alert(t('location.unsupported'));
-      return;
+  const handleLocationSearch = async () => {
+    setPositionProblem(null);
+    setLocating(true);
+    try {
+      const { lat, lng } = await findPosition();
+      navigate(`/restaurants?nearby=true&lat=${lat}&lng=${lng}`);
+    } catch (problem) {
+      setPositionProblem(problem as PositionProblem);
+    } finally {
+      setLocating(false);
     }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        setUserLocation({ lat, lng });
-        navigate(`/restaurants?nearby=true&lat=${lat}&lng=${lng}`);
-      },
-      (error) => {
-        console.error('Geolocation error:', error);
-        // Fallback to Alger on any error
-        alert(t('location.fallback'));
-        setUserLocation({ lat: 36.7538, lng: 3.0588 });
-        navigate(`/restaurants?nearby=true&lat=36.7538&lng=3.0588`);
-      },
-      { timeout: 10000, enableHighAccuracy: false }
-    );
   };
 
   const categories: any[] = categoriesData?.data || [];
@@ -115,10 +99,30 @@ export default function HomePage() {
 
           <button
             onClick={handleLocationSearch}
-            className="mt-4 px-6 py-2 bg-white/20 border border-white/40 rounded-lg hover:bg-white/30"
+            disabled={locating}
+            className="mt-4 px-6 py-2 bg-white/20 border border-white/40 rounded-lg hover:bg-white/30 disabled:opacity-70"
           >
-            {t('home.nearby')}
+            {t(locating ? 'location.searching' : 'home.nearby')}
           </button>
+
+          {positionProblem && (
+            <div role="alert" className="mt-4 max-w-xl mx-auto bg-white text-gray-800 rounded-lg p-4 text-start">
+              <p>{t(`location.${positionProblem}`)}</p>
+              <label className="block mt-3 font-medium">
+                {t('location.chooseWilaya')}
+                <select
+                  defaultValue=""
+                  onChange={(e) => navigate(`/restaurants?wilaya_id=${e.target.value}`)}
+                  className="mt-1 w-full border rounded-md px-3 py-2 font-normal bg-white"
+                >
+                  <option value="" disabled>{t('list.allWilayas')}</option>
+                  {wilayas.map((wilaya: any) => (
+                    <option key={wilaya.id} value={wilaya.id}>{localName(wilaya, i18n.language)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
         </div>
       </div>
 
@@ -150,18 +154,6 @@ export default function HomePage() {
           </div>
         </div>
       </div>
-
-      {/* Nearby Restaurants */}
-      {userLocation && nearbyData && (
-        <div className="max-w-7xl mx-auto px-4 py-12">
-          <h2 className="text-2xl font-bold mb-6">📍 {t('list.nearYou')}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {nearbyData.data?.map((restaurant: any) => (
-              <RestaurantCard key={restaurant.id} restaurant={restaurant} />
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Wilayas */}
       <div className="bg-white py-12">
