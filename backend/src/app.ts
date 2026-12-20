@@ -36,6 +36,8 @@ export const createApp = () => {
         if (!origin) return callback(null, true);
         
         const allowedOrigins = [
+          'https://naklou.onrender.com',
+          // The old address, still open in some browsers
           'https://resto-dz-frontend.onrender.com',
           'http://localhost:5173',
           'http://localhost:5174',

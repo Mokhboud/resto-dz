@@ -4,4 +4,4 @@ Disallow: /owner
 Disallow: /profile
 Disallow: /favorites
 
-Sitemap: https://resto-dz-frontend.onrender.com/sitemap.xml
+Sitemap: https://naklou.onrender.com/sitemap.xml

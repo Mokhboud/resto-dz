@@ -3,7 +3,7 @@
  * build (restaurantPagesPlugin.ts), so it must not import anything from the browser.
  */
 
-export const SITE_URL = 'https://resto-dz-frontend.onrender.com';
+export const SITE_URL = 'https://naklou.onrender.com';
 
 /**
  * Address of a restaurant page. Render only serves the page made for this restaurant
