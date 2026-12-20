@@ -6,7 +6,7 @@ const siteUrl = () =>
   (
     process.env.FRONTEND_URL ||
     (process.env.NODE_ENV === 'production'
-      ? 'https://resto-dz-frontend.onrender.com'
+      ? 'https://naklou.onrender.com'
       : 'http://localhost:5173')
   ).replace(/\/+$/, '');
 
