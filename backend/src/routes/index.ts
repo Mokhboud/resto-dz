@@ -58,7 +58,7 @@ const feedbackController = new FeedbackController();
 router.get('/health', (req, res) => {
   res.json({
     success: true,
-    message: 'Neklo API is running',
+    message: 'Naklou API is running',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
   });

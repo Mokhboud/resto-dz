@@ -85,8 +85,8 @@ export class NotificationService {
     return this.createNotification(
       userId,
       'WELCOME',
-      'Welcome to Neklo! 🇩🇿',
-      `Hello ${firstName}! Welcome to Neklo. Discover, taste, rate, and trust restaurants across Algeria.`
+      'Welcome to Naklou! 🇩🇿',
+      `Hello ${firstName}! Welcome to Naklou. Discover, taste, rate, and trust restaurants across Algeria.`
     );
   }
 

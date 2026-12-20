@@ -1,4 +1,4 @@
-\# 🇩🇿 Neklo
+\# 🇩🇿 Naklou
 
 
 
@@ -6,7 +6,7 @@
 
 
 
-Neklo is an Algerian restaurant discovery, review, rating, and ranking platform built with modern web technologies and designed for scalability.
+Naklou is an Algerian restaurant discovery, review, rating, and ranking platform built with modern web technologies and designed for scalability.
 
 
 
