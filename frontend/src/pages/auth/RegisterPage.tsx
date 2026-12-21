@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../stores/authStore';
 import { authErrorKey } from './authErrors';
+import { returnPath } from '../../utils/returnPath';
 
 export default function RegisterPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { register, isLoading } = useAuthStore();
   const [form, setForm] = useState({
     firstName: '',
@@ -26,7 +28,7 @@ export default function RegisterPage() {
     setError('');
     try {
       await register({ ...form, phone: form.phone.trim() || undefined });
-      navigate('/');
+      navigate(returnPath(location.state));
     } catch (err) {
       setError(authErrorKey(err));
     }
@@ -113,7 +115,7 @@ export default function RegisterPage() {
       </form>
       <p className="text-center mt-4 text-sm text-gray-600">
         {t('auth.haveAccount')}{' '}
-        <Link to="/login" className="text-orange-600 hover:underline">
+        <Link to="/login" state={location.state} className="text-orange-600 hover:underline">
           {t('nav.login')}
         </Link>
       </p>

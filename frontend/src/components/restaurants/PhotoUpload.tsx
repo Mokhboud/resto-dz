@@ -3,6 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
 import { actionErrorKey } from '../../utils/actionErrors';
+import { shrinkPhoto } from '../../utils/shrinkPhoto';
+
+/** For a button elsewhere on the page that opens the choice of a photo */
+export const PHOTO_INPUT_ID = 'photo-file';
 
 interface PhotoUploadProps {
   restaurantId: string;
@@ -16,6 +20,7 @@ export default function PhotoUpload({ restaurantId, isOwner, onUploaded }: Photo
   const [preview, setPreview] = useState<string | null>(null);
   // A new key empties the file input
   const [inputKey, setInputKey] = useState(0);
+  const [preparing, setPreparing] = useState(false);
   const [caption, setCaption] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -44,17 +49,20 @@ export default function PhotoUpload({ restaurantId, isOwner, onUploaded }: Photo
     },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const original = e.target.files?.[0];
+    if (!original) return;
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    if (!allowedTypes.includes(file.type)) {
+    if (!allowedTypes.includes(original.type)) {
       setError('photos.invalidType');
       setSelectedFile(null);
       setPreview(null);
       return;
     }
+    setPreparing(true);
+    const file = await shrinkPhoto(original);
+    setPreparing(false);
     if (file.size > 5 * 1024 * 1024) {
       setError('photos.tooLarge');
       setSelectedFile(null);
@@ -120,12 +128,14 @@ export default function PhotoUpload({ restaurantId, isOwner, onUploaded }: Photo
 
         {/* Without "capture", phones offer both the camera and the gallery */}
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label htmlFor={PHOTO_INPUT_ID} className="block text-sm font-medium mb-2">
             {preview ? t('photos.change') : t('photos.choose')}
           </label>
           <input
             key={inputKey}
+            id={PHOTO_INPUT_ID}
             type="file"
+            disabled={preparing || uploadMutation.isPending}
             accept="image/jpeg,image/png,image/webp,image/gif"
             onChange={handleFileChange}
             className="w-full text-sm border rounded-md p-2 file:me-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100"
@@ -149,10 +159,10 @@ export default function PhotoUpload({ restaurantId, isOwner, onUploaded }: Photo
 
         <button
           onClick={handleUpload}
-          disabled={!selectedFile || uploadMutation.isPending}
+          disabled={!selectedFile || preparing || uploadMutation.isPending}
           className="w-full px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold"
         >
-          {uploadMutation.isPending ? t('photos.uploading') : t('photos.upload')}
+          {preparing ? t('common.loading') : uploadMutation.isPending ? t('photos.uploading') : t('photos.upload')}
         </button>
       </div>
     </div>

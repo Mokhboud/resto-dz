@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../../utils/usePageMeta';
@@ -9,7 +9,7 @@ import { useAuthStore } from '../../stores/authStore';
 import OpenBadge from '../../components/restaurants/OpenBadge';
 import ShareButton from '../../components/restaurants/ShareButton';
 import PhotoGallery from '../../components/restaurants/PhotoGallery';
-import PhotoUpload from '../../components/restaurants/PhotoUpload';
+import PhotoUpload, { PHOTO_INPUT_ID } from '../../components/restaurants/PhotoUpload';
 import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
 import { apiClient } from '../../api/client';
 import { authApi } from '../../api/auth';
@@ -28,6 +28,7 @@ const REPORT_REASONS = [
   'OTHER',
 ];
 
+const PHOTOS_ID = 'photos';
 const actionClass = 'inline-block px-4 py-2 rounded-md text-sm transition';
 
 /** Rows grouped by day, in the order received, so a day with two time ranges shows on one line */
@@ -45,6 +46,7 @@ function hoursByDay(rows: any[]) {
 export default function RestaurantDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const { isAuthenticated, user } = useAuthStore();
   const [reviewRating, setReviewRating] = useState(5);
@@ -160,6 +162,22 @@ export default function RestaurantDetailsPage() {
     if (!pathname.endsWith('/')) window.history.replaceState(window.history.state, '', restaurantPath(id!) + search + hash);
   }, [id]);
 
+  // Back from signing in to add a photo
+  const isLoaded = !!restaurant;
+  useEffect(() => {
+    if (isLoaded && window.location.hash === `#${PHOTOS_ID}`) document.getElementById(PHOTOS_ID)?.scrollIntoView();
+  }, [isLoaded]);
+
+  const photosPath = `${restaurantPath(id!)}#${PHOTOS_ID}`;
+  const addFirstPhoto = () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: photosPath } });
+      return;
+    }
+    document.getElementById(PHOTOS_ID)?.scrollIntoView();
+    document.getElementById(PHOTO_INPUT_ID)?.click();
+  };
+
   // Owner of *this* restaurant (or an admin), not just anyone with the owner role
   const isAdmin = user?.roles?.some((r) => ['ADMIN', 'SUPER_ADMIN'].includes(r)) ?? false;
   const isOwner = isAdmin || (!!user && restaurant?.owner_id === user.id);
@@ -213,6 +231,18 @@ export default function RestaurantDetailsPage() {
           priority
           className="w-full h-48 sm:h-72"
         />
+        {!coverPhoto && (
+          <div className="bg-orange-50 border-b border-orange-100 px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-gray-700">{t('photos.firstText')}</p>
+            <button
+              type="button"
+              onClick={addFirstPhoto}
+              className="px-4 py-2 bg-orange-600 text-white rounded-md text-sm font-semibold hover:bg-orange-700"
+            >
+              📷 {t('photos.addFirst')}
+            </button>
+          </div>
+        )}
         <div className="p-6">
         <div className="flex items-start justify-between">
           <div>
@@ -458,7 +488,7 @@ export default function RestaurantDetailsPage() {
       </div>
 
       {/* Photo Gallery */}
-      <div className="bg-white border rounded-lg p-6 mb-6">
+      <div id={PHOTOS_ID} className="scroll-mt-20 bg-white border rounded-lg p-6 mb-6">
         <h2 className="text-xl font-bold mb-4">{t('restaurant.photos')}</h2>
         <PhotoGallery restaurantId={restaurant.id} isOwner={isOwner} />
         
@@ -466,7 +496,7 @@ export default function RestaurantDetailsPage() {
           {isAuthenticated ? (
             <PhotoUpload restaurantId={restaurant.id} isOwner={isOwner} />
           ) : (
-            <Link to="/login" state={{ from: `/restaurants/${restaurant.id}` }} className="text-orange-600 hover:underline">
+            <Link to="/login" state={{ from: photosPath }} className="text-orange-600 hover:underline">
               📸 {t('photos.loginToAdd')}
             </Link>
           )}
