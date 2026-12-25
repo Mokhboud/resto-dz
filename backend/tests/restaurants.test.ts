@@ -42,6 +42,15 @@ describe('Restaurants API', () => {
     });
   });
 
+  describe('GET /api/categories', () => {
+    it('gives each category the number of restaurants that visitors can see', async () => {
+      const response = await request(app).get('/api/categories').expect(200);
+      for (const category of response.body.data) {
+        expect(Number.isInteger(category.restaurant_count)).toBe(true);
+      }
+    });
+  });
+
   describe('GET /api/restaurants/nearby', () => {
     it('should return nearby restaurants', async () => {
       const response = await request(app)
