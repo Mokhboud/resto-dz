@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { localName } from '../../utils/localize';
-import { categoryPhoto, stockSizes } from './stockPhotos';
+import { categoryPhoto, stockColor, stockSizes } from './stockPhotos';
 
 /** Photo with the name of a kind of restaurant. Shows its icon when there is no photo. */
 export default function CategoryCard({ category }: { category: any }) {
@@ -14,6 +14,8 @@ export default function CategoryCard({ category }: { category: any }) {
     <Link
       to={`/restaurants?category_id=${category.id}`}
       className="group relative block aspect-[4/3] rounded-xl overflow-hidden bg-gray-700 shadow-sm hover:shadow-lg transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+      // The colour of the photo while it loads
+      style={photo ? { backgroundColor: stockColor(photo) } : undefined}
     >
       {photo ? (
         <img

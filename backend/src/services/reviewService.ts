@@ -151,11 +151,10 @@ export class ReviewService {
       throw new AppError(404, 'Review not found', 'REVIEW_NOT_FOUND');
     }
 
-    // Authorization
-    const isAdmin = userRoles.includes('ADMIN') || userRoles.includes('SUPER_ADMIN');
+    // Only the author can change their words and stars. Admins hide a bad review instead.
     const isOwner = review.user_id === userId;
 
-    if (!isAdmin && !isOwner) {
+    if (!isOwner) {
       throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
     }
 

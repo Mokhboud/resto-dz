@@ -12,6 +12,9 @@ const KEYS: Record<string, string> = {
   RESTAURANT_NOT_FOUND: 'errors.restaurantNotFound',
   NOT_FOUND: 'errors.restaurantNotFound',
   INVALID_FILE_TYPE: 'photos.invalidType',
+  DUPLICATE_REPORT: 'errors.duplicateReport',
+  CANNOT_REPORT_OWN_REVIEW: 'errors.ownReviewReport',
+  REVIEW_NOT_FOUND: 'errors.reviewNotFound',
 };
 
 /** Translation key for an error returned when a visitor sends something */

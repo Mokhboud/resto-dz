@@ -86,6 +86,24 @@ async function applySchema(db: EntityManager): Promise<void> {
   `);
   await db.query(`CREATE INDEX IF NOT EXISTS idx_rate_limits_reset_at ON rate_limits(reset_at)`);
 
+  // Reports of restaurants and reviews (the first databases were made without migrations)
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS reports (
+      id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+      reporter_id uuid REFERENCES users(id) ON DELETE SET NULL,
+      target_type varchar(20) NOT NULL,
+      target_id uuid NOT NULL,
+      reason varchar(100) NOT NULL,
+      description text,
+      status varchar(20) DEFAULT 'PENDING',
+      reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at timestamp,
+      created_at timestamp DEFAULT CURRENT_TIMESTAMP,
+      updated_at timestamp DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_reports_target ON reports(target_type, target_id, status)`);
+
   await ensureSearch(db);
 }
 

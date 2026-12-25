@@ -7,12 +7,14 @@ import Tabs from '../../components/admin/Tabs';
 import { useAuthStore } from '../../stores/authStore';
 import { actionErrorKey } from '../../utils/actionErrors';
 import { dateLocale } from '../../utils/localize';
+import { sizedPhoto } from '../../utils/photoSizes';
 
-type Tab = 'claims' | 'photos' | 'submitted' | 'pending' | 'reports' | 'feedback';
+type Tab = 'claims' | 'photos' | 'reviews' | 'submitted' | 'pending' | 'reports' | 'feedback';
 
 const LISTS: Record<Tab, string> = {
   claims: '/admin/restaurant-claims?status=PENDING&limit=100',
   photos: '/admin/photos/pending',
+  reviews: '/admin/review-reports',
   submitted: '/admin/restaurants/user-submitted',
   pending: '/admin/restaurants/pending?limit=100',
   reports: '/admin/restaurant-reports',
@@ -167,7 +169,7 @@ export default function AdminVerificationPage() {
       <h3 className="font-bold text-lg"><bdi>{photo.restaurant_name}</bdi></h3>
       <a href={photo.url} target="_blank" rel="noopener noreferrer">
         <img
-          src={photo.url}
+          src={sizedPhoto(photo.url, 800)}
           alt={photo.caption || t('photos.alt')}
           loading="lazy"
           className="mt-2 max-h-72 max-w-full rounded-md border"
@@ -292,6 +294,60 @@ export default function AdminVerificationPage() {
     );
   };
 
+  const renderReportedReview = (review: any) => (
+    <Card
+      key={review.id}
+      actions={
+        <>
+          {viewLink(review.restaurant_id)}
+          <button
+            type="button"
+            className={RED}
+            disabled={pending}
+            onClick={() =>
+              run({
+                method: 'put',
+                url: `/admin/review-reports/${review.id}`,
+                data: { action: 'HIDE' },
+                confirm: t('admin.confirmHideReview'),
+              })
+            }
+          >
+            🙈 {t('admin.hideReview')}
+          </button>
+          <button
+            type="button"
+            className={GRAY}
+            disabled={pending}
+            onClick={() => run({ method: 'put', url: `/admin/review-reports/${review.id}`, data: { action: 'KEEP' } })}
+          >
+            ✅ {t('admin.keepReview')}
+          </button>
+        </>
+      }
+    >
+      <div className="flex items-center gap-2 flex-wrap">
+        <Badge color="bg-red-100 text-red-700">🚩 {t('admin.reportCount', { n: review.report_count })}</Badge>
+        {review.reasons.map((reason: string) => (
+          <Badge key={reason} color="bg-gray-100 text-gray-700">
+            {t(`reviewReport.reasons.${reason}`, { defaultValue: reason })}
+          </Badge>
+        ))}
+      </div>
+      <h3 className="font-bold mt-2"><bdi>{review.restaurant_name}</bdi></h3>
+      <p className="mt-1">
+        <span className="text-yellow-500">⭐ {parseFloat(review.overall_rating || '0').toFixed(1)}</span>
+        {review.comment && <span className="ms-2 text-gray-800" dir="auto">{review.comment}</span>}
+      </p>
+      <p className="text-xs text-gray-500 mt-1">
+        {t('admin.writtenBy')} <bdi>{review.author_name}</bdi> • <bdi>{review.author_email}</bdi> • {date(review.created_at)}
+      </p>
+      {review.descriptions.map((text: string, index: number) => (
+        <p key={index} className="text-sm text-gray-600 mt-1 border-s-2 border-red-200 ps-2" dir="auto">{text}</p>
+      ))}
+    </Card>
+  );
+
   const renderFeedback = (item: any) => (
     <Card key={item.id}>
       <div className="flex items-center gap-2 flex-wrap">
@@ -311,12 +367,13 @@ export default function AdminVerificationPage() {
   const renderers: Record<Tab, (row: any) => ReactNode> = {
     claims: renderClaim,
     photos: renderPhoto,
+    reviews: renderReportedReview,
     submitted: renderRestaurant,
     pending: renderRestaurant,
     reports: renderReport,
     feedback: renderFeedback,
   };
-  const icons: Record<Tab, string> = { claims: '🔑', photos: '📸', submitted: '👤', pending: '🟡', reports: '⚠️', feedback: '💬' };
+  const icons: Record<Tab, string> = { claims: '🔑', photos: '📸', reviews: '🚩', submitted: '👤', pending: '🟡', reports: '⚠️', feedback: '💬' };
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

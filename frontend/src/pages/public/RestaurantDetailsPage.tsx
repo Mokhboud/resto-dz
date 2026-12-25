@@ -11,6 +11,7 @@ import ShareButton from '../../components/restaurants/ShareButton';
 import PhotoGallery from '../../components/restaurants/PhotoGallery';
 import PhotoUpload from '../../components/restaurants/PhotoUpload';
 import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
+import ReviewReport from '../../components/restaurants/ReviewReport';
 import { apiClient } from '../../api/client';
 import { authApi } from '../../api/auth';
 import MenuDisplay from '../../components/menu/MenuDisplay';
@@ -211,6 +212,7 @@ export default function RestaurantDetailsPage() {
           label="long"
           sizes="(min-width: 1024px) 990px, 100vw"
           priority
+          wide
           className="w-full h-48 sm:h-72"
         />
         <div className="p-6">
@@ -578,6 +580,7 @@ export default function RestaurantDetailsPage() {
                 {review.comment && (
                   <p className="mt-2 text-gray-700">{review.comment}</p>
                 )}
+                <ReviewReport reviewId={review.id} returnTo={restaurantPath(restaurant.id)} />
               </div>
             ))}
           </div>
