@@ -1,6 +1,7 @@
 import { AppDataSource, Queryable, queryRows } from '../config/database';
 import { withPictures } from './restaurantPictures';
 import { PUBLIC_REVIEWS } from './publicReviews';
+import { nameMatch, searchCondition, searchWords, typosAvailable } from './restaurantSearch';
 
 export interface OpeningHoursInput {
   /** 0 is Sunday */
@@ -10,22 +11,34 @@ export interface OpeningHoursInput {
   close_time?: string;
 }
 
+export interface RestaurantFilters {
+  search?: string;
+  wilaya_id?: number;
+  category_id?: string;
+  cuisine_id?: string;
+  min_rating?: number;
+  price_level?: number;
+  verified?: boolean;
+  page?: number;
+  limit?: number;
+  sort?: string;
+}
+
 export class RestaurantRepository {
   /**
-   * Get all restaurants with filters and pagination
+   * Get all restaurants with filters and pagination.
+   * Words with a small spelling mistake are only looked for when nothing matches exactly:
+   * that is slower, and exact matches are better.
    */
-  async findAll(filters: {
-    search?: string;
-    wilaya_id?: number;
-    category_id?: string;
-    cuisine_id?: string;
-    min_rating?: number;
-    price_level?: number;
-    verified?: boolean;
-    page?: number;
-    limit?: number;
-    sort?: string;
-  }) {
+  async findAll(filters: RestaurantFilters) {
+    const exact = await this.findMatching(filters, false);
+    if (exact.pagination.total > 0 || !searchWords(filters.search || '').length || !(await typosAvailable())) {
+      return exact;
+    }
+    return this.findMatching(filters, true);
+  }
+
+  private async findMatching(filters: RestaurantFilters, typos: boolean) {
     const {
       search,
       wilaya_id,
@@ -40,6 +53,7 @@ export class RestaurantRepository {
     } = filters;
 
     const offset = (page - 1) * limit;
+    const words = searchWords(search || '');
 
     let query = `
       SELECT DISTINCT 
@@ -49,7 +63,8 @@ export class RestaurantRepository {
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
         -- DISTINCT: the category/cuisine joins below repeat each review row
-        COUNT(DISTINCT rev.id) as review_count
+        COUNT(DISTINCT rev.id) as review_count,
+        ${words.length ? nameMatch(1) : '0'} as name_match
       FROM restaurants r
       LEFT JOIN wilayas w ON r.wilaya_id = w.id
       LEFT JOIN ${PUBLIC_REVIEWS} rev ON rev.restaurant_id = r.id
@@ -61,10 +76,14 @@ export class RestaurantRepository {
     const params: any[] = [];
     let paramIndex = 1;
 
-    if (search) {
-      params.push(`%${search}%`);
-      query += ` AND (r.name ILIKE $${paramIndex} OR r.name_ar ILIKE $${paramIndex} OR r.name_fr ILIKE $${paramIndex} OR r.description ILIKE $${paramIndex})`;
+    if (words.length) {
+      // $1 is the whole text, for name_match above
+      params.push(words.join(' '));
       paramIndex++;
+      const condition = await searchCondition(words, paramIndex, typos);
+      query += ` AND ${condition.sql}`;
+      params.push(...condition.params);
+      paramIndex += condition.params.length;
     }
 
     if (wilaya_id) {
@@ -111,8 +130,9 @@ export class RestaurantRepository {
       name: 'r.name ASC',
       review_count: 'review_count DESC',
     };
+    // Restaurants whose name has the searched text come first.
     // r.id breaks ties (imports share one created_at), so pages never repeat or skip rows
-    query += ` ORDER BY ${sortOptions[sort] || sortOptions.created_at}, r.id`;
+    query += ` ORDER BY name_match DESC, ${sortOptions[sort] || sortOptions.created_at}, r.id`;
 
     params.push(limit);
     query += ` LIMIT $${paramIndex}`;
@@ -133,10 +153,11 @@ export class RestaurantRepository {
     const countParams: any[] = [];
     let countParamIndex = 1;
 
-    if (search) {
-      countParams.push(`%${search}%`);
-      countQuery += ` AND (r.name ILIKE $${countParamIndex} OR r.name_ar ILIKE $${countParamIndex} OR r.name_fr ILIKE $${countParamIndex} OR r.description ILIKE $${countParamIndex})`;
-      countParamIndex++;
+    if (words.length) {
+      const condition = await searchCondition(words, countParamIndex, typos);
+      countQuery += ` AND ${condition.sql}`;
+      countParams.push(...condition.params);
+      countParamIndex += condition.params.length;
     }
     if (wilaya_id) {
       countParams.push(wilaya_id);
