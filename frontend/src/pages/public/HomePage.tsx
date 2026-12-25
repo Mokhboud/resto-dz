@@ -135,7 +135,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Categories: on phones two rows that scroll sideways, on wider screens a grid */}
+      {/* Categories: on phones and tablets two rows that scroll sideways, on computers a grid */}
       <div className="max-w-7xl mx-auto px-4 py-10 sm:py-12">
         <div className="flex items-end justify-between gap-4 mb-5">
           <h2 className="text-2xl font-bold">{t('home.categories')}</h2>
@@ -143,7 +143,7 @@ export default function HomePage() {
             {t('home.viewAll')}
           </Link>
         </div>
-        <div className="grid grid-rows-2 grid-flow-col auto-cols-[44%] overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 pb-1 [scrollbar-width:none] sm:grid-rows-none sm:grid-flow-row sm:auto-cols-auto sm:grid-cols-4 lg:grid-cols-7 sm:overflow-visible sm:mx-0 sm:px-0 gap-3 sm:gap-4">
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-[44%] sm:auto-cols-[23%] overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 pb-1 [scrollbar-width:none] lg:grid-rows-none lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-7 lg:overflow-visible lg:mx-0 lg:px-0 gap-3 sm:gap-4">
           {categoriesLoading && placeholders(14, 'aspect-[4/3] lg:aspect-[4/5] rounded-2xl')}
           {popularCategories(categories).map((category: any) => (
             <CategoryCard key={category.id} category={category} />
