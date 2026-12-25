@@ -212,6 +212,7 @@ export default function RestaurantDetailsPage() {
           label="long"
           sizes="(min-width: 1024px) 990px, 100vw"
           priority
+          wide
           className="w-full h-48 sm:h-72"
         />
         <div className="p-6">

@@ -7,6 +7,7 @@ import Tabs from '../../components/admin/Tabs';
 import { useAuthStore } from '../../stores/authStore';
 import { actionErrorKey } from '../../utils/actionErrors';
 import { dateLocale } from '../../utils/localize';
+import { sizedPhoto } from '../../utils/photoSizes';
 
 type Tab = 'claims' | 'photos' | 'reviews' | 'submitted' | 'pending' | 'reports' | 'feedback';
 
@@ -168,7 +169,7 @@ export default function AdminVerificationPage() {
       <h3 className="font-bold text-lg"><bdi>{photo.restaurant_name}</bdi></h3>
       <a href={photo.url} target="_blank" rel="noopener noreferrer">
         <img
-          src={photo.url}
+          src={sizedPhoto(photo.url, 800)}
           alt={photo.caption || t('photos.alt')}
           loading="lazy"
           className="mt-2 max-h-72 max-w-full rounded-md border"
