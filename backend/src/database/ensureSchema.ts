@@ -85,4 +85,118 @@ async function applySchema(db: EntityManager): Promise<void> {
     )
   `);
   await db.query(`CREATE INDEX IF NOT EXISTS idx_rate_limits_reset_at ON rate_limits(reset_at)`);
+
+  // Reports of restaurants and reviews (the first databases were made without migrations)
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS reports (
+      id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+      reporter_id uuid REFERENCES users(id) ON DELETE SET NULL,
+      target_type varchar(20) NOT NULL,
+      target_id uuid NOT NULL,
+      reason varchar(100) NOT NULL,
+      description text,
+      status varchar(20) DEFAULT 'PENDING',
+      reviewed_by uuid REFERENCES users(id) ON DELETE SET NULL,
+      reviewed_at timestamp,
+      created_at timestamp DEFAULT CURRENT_TIMESTAMP,
+      updated_at timestamp DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_reports_target ON reports(target_type, target_id, status)`);
+
+  await ensureSearch(db);
+}
+
+/**
+ * Search. Each restaurant keeps in `search_text` everything a visitor may type to find it,
+ * written the same way as the search (see naklou_search_text), so a search doesn't rebuild
+ * it for every restaurant. Triggers keep it up to date.
+ * After changing naklou_restaurant_search_text, set search_text to NULL to rebuild it.
+ */
+async function ensureSearch(db: EntityManager): Promise<void> {
+  // Small letters, no accents, some Arabic letters written one way, no Arabic vowel marks
+  // or apostrophes: the same text typed in different ways then matches.
+  // translate() leaves out the characters that have no partner in the second list.
+  await db.query(`
+    CREATE OR REPLACE FUNCTION naklou_search_text(value text) RETURNS text
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $fn$
+      SELECT translate(lower(coalesce(value, '')),
+        'àáâãäåèéêëìíîïòóôõöùúûüçñ-أإآٱةى'
+          || E'\\u064B\\u064C\\u064D\\u064E\\u064F\\u0650\\u0651\\u0652\\u0640\\u2019''',
+        'aaaaaaeeeeiiiiooooouuuucn اااا' || 'هي')
+    $fn$
+  `);
+
+  await db.query(`ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS search_text text`);
+
+  // Names, address, description, wilaya and kinds of food of one restaurant
+  await db.query(`
+    CREATE OR REPLACE FUNCTION naklou_restaurant_search_text(r restaurants) RETURNS text
+    LANGUAGE sql STABLE AS $fn$
+      SELECT naklou_search_text(concat_ws(' ',
+        r.name, r.name_fr, r.name_ar, r.address, r.description,
+        (SELECT concat_ws(' ', w.name_fr, w.name_ar, w.name_en) FROM wilayas w WHERE w.id = r.wilaya_id),
+        (SELECT string_agg(concat_ws(' ', c.name_fr, c.name_ar, c.name_en), ' ')
+           FROM restaurant_categories rc JOIN categories c ON c.id = rc.category_id WHERE rc.restaurant_id = r.id),
+        (SELECT string_agg(concat_ws(' ', cu.name_fr, cu.name_ar, cu.name_en), ' ')
+           FROM restaurant_cuisines rcu JOIN cuisines cu ON cu.id = rcu.cuisine_id WHERE rcu.restaurant_id = r.id)
+      ))
+    $fn$
+  `);
+  await db.query(`
+    CREATE OR REPLACE FUNCTION naklou_fill_search_text() RETURNS trigger
+    LANGUAGE plpgsql AS $fn$
+    BEGIN
+      NEW.search_text := naklou_restaurant_search_text(NEW);
+      RETURN NEW;
+    END
+    $fn$
+  `);
+  // Setting search_text to anything, NULL included, rebuilds it
+  await db.query(`DROP TRIGGER IF EXISTS restaurants_search_text ON restaurants`);
+  await db.query(`
+    CREATE TRIGGER restaurants_search_text
+    BEFORE INSERT OR UPDATE OF name, name_fr, name_ar, address, description, wilaya_id, search_text
+    ON restaurants FOR EACH ROW EXECUTE FUNCTION naklou_fill_search_text()
+  `);
+
+  // A kind of food added to or removed from a restaurant
+  await db.query(`
+    CREATE OR REPLACE FUNCTION naklou_refresh_search_text() RETURNS trigger
+    LANGUAGE plpgsql AS $fn$
+    BEGIN
+      IF TG_OP <> 'INSERT' THEN
+        UPDATE restaurants SET search_text = NULL WHERE id = OLD.restaurant_id;
+      END IF;
+      IF TG_OP <> 'DELETE' THEN
+        UPDATE restaurants SET search_text = NULL WHERE id = NEW.restaurant_id;
+      END IF;
+      RETURN NULL;
+    END
+    $fn$
+  `);
+  for (const table of ['restaurant_categories', 'restaurant_cuisines']) {
+    await db.query(`DROP TRIGGER IF EXISTS ${table}_search_text ON ${table}`);
+    await db.query(`
+      CREATE TRIGGER ${table}_search_text
+      AFTER INSERT OR UPDATE OR DELETE ON ${table}
+      FOR EACH ROW EXECUTE FUNCTION naklou_refresh_search_text()
+    `);
+  }
+
+  // Restaurants from before this column, and after a change of naklou_restaurant_search_text
+  await db.query(`UPDATE restaurants SET search_text = NULL WHERE search_text IS NULL`);
+
+  // Search with small spelling mistakes, and fast. Optional: without the extension,
+  // search still works, only slower and without spelling mistakes.
+  await db.query(`SAVEPOINT search_typos`);
+  try {
+    await db.query(`CREATE EXTENSION IF NOT EXISTS pg_trgm`);
+    await db.query(
+      `CREATE INDEX IF NOT EXISTS idx_restaurants_search_text ON restaurants USING gin (search_text gin_trgm_ops)`
+    );
+    await db.query(`RELEASE SAVEPOINT search_typos`);
+  } catch {
+    await db.query(`ROLLBACK TO SAVEPOINT search_typos`);
+  }
 }

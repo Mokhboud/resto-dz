@@ -10,6 +10,15 @@ import { sortCategories } from '../../components/restaurants/stockPhotos';
 import { localName } from '../../utils/localize';
 import { findPosition, type PositionProblem } from '../../utils/findPosition';
 
+/** The categories that have restaurants, the biggest first */
+const popularCategories = (categories: any[]) => {
+  const ordered = sortCategories(categories);
+  if (!ordered.some((category) => 'restaurant_count' in category)) return ordered;
+  return ordered
+    .filter((category) => category.restaurant_count > 0)
+    .sort((a, b) => b.restaurant_count - a.restaurant_count);
+};
+
 export default function HomePage() {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
@@ -126,12 +135,17 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Categories */}
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        <h2 className="text-2xl font-bold mb-6">{t('home.categories')}</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-4">
-          {categoriesLoading && placeholders(14, 'aspect-[4/3]')}
-          {sortCategories(categories).map((category: any) => (
+      {/* Categories: on phones and tablets two rows that scroll sideways, on computers a grid */}
+      <div className="max-w-7xl mx-auto px-4 py-10 sm:py-12">
+        <div className="flex items-end justify-between gap-4 mb-5">
+          <h2 className="text-2xl font-bold">{t('home.categories')}</h2>
+          <Link to="/restaurants" className="text-orange-600 hover:underline text-sm sm:text-base whitespace-nowrap">
+            {t('home.viewAll')}
+          </Link>
+        </div>
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-[44%] sm:auto-cols-[23%] overflow-x-auto snap-x snap-mandatory -mx-4 px-4 scroll-px-4 pb-1 [scrollbar-width:none] lg:grid-rows-none lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-7 lg:overflow-visible lg:mx-0 lg:px-0 gap-3 sm:gap-4">
+          {categoriesLoading && placeholders(14, 'aspect-[4/3] lg:aspect-[4/5] rounded-2xl')}
+          {popularCategories(categories).map((category: any) => (
             <CategoryCard key={category.id} category={category} />
           ))}
         </div>

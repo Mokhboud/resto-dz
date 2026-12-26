@@ -13,6 +13,7 @@ import { RankingController } from '../controllers/rankingController';
 import { authenticate, authorize } from '../middleware/auth';
 import { OwnerDashboardController } from '../controllers/ownerDashboardController';
 import { ReviewResponseController } from '../controllers/reviewResponseController';
+import { ReviewReportController } from '../controllers/reviewReportController';
 import { ReportController } from '../controllers/reportController';
 import { ImportController } from '../controllers/importController';
 import { PhotoController } from '../controllers/photoController';
@@ -52,6 +53,7 @@ const notificationController = new NotificationController();
 const enhancedImportController = new EnhancedImportController();
 const visitController = new VisitController();
 const feedbackController = new FeedbackController();
+const reviewReportController = new ReviewReportController();
 
 
 // Health check
@@ -108,6 +110,7 @@ router.post('/restaurants/:id/reviews', authenticate, writeRateLimiter, reviewCo
 router.get('/restaurants/:id/reviews', reviewController.getRestaurantReviews.bind(reviewController));
 router.put('/reviews/:id', authenticate, reviewController.updateReview.bind(reviewController));
 router.delete('/reviews/:id', authenticate, reviewController.deleteReview.bind(reviewController));
+router.post('/reviews/:id/report', authenticate, writeRateLimiter, reviewReportController.submitReport.bind(reviewReportController));
 
 // Photo routes
 router.get('/restaurants/:id/photos', photoController.getRestaurantPhotos.bind(photoController));
@@ -178,6 +181,8 @@ router.put('/admin/restaurants/:id/status', authenticate, authorize('ADMIN', 'SU
 router.get('/admin/reviews', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), adminController.getReviews.bind(adminController));
 router.put('/admin/reviews/:id/status', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), adminController.updateReviewStatus.bind(adminController));
 router.delete('/admin/reviews/:id', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), adminController.deleteReview.bind(adminController));
+router.get('/admin/review-reports', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), reviewReportController.getReported.bind(reviewReportController));
+router.put('/admin/review-reports/:id', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), reviewReportController.decide.bind(reviewReportController));
 
 // Admin visit tracking routes
 router.get('/admin/stats', authenticate, authorize('ADMIN', 'SUPER_ADMIN'), visitController.getStats.bind(visitController));
