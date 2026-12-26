@@ -140,8 +140,8 @@ router.get('/owner/restaurants', authenticate, ownerDashboardController.getMyRes
 router.get('/owner/restaurants/:id', authenticate, ownerDashboardController.getMyRestaurantById.bind(ownerDashboardController));
 
 // Review response routes
-router.post('/reviews/:id/response', authenticate, reviewResponseController.createResponse.bind(reviewResponseController));
-router.put('/review-responses/:id', authenticate, reviewResponseController.updateResponse.bind(reviewResponseController));
+router.post('/reviews/:id/response', authenticate, writeRateLimiter, reviewResponseController.createResponse.bind(reviewResponseController));
+router.put('/review-responses/:id', authenticate, writeRateLimiter, reviewResponseController.updateResponse.bind(reviewResponseController));
 router.delete('/review-responses/:id', authenticate, reviewResponseController.deleteResponse.bind(reviewResponseController));
 
 // Notification routes

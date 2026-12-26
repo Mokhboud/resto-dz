@@ -104,6 +104,20 @@ async function applySchema(db: EntityManager): Promise<void> {
   `);
   await db.query(`CREATE INDEX IF NOT EXISTS idx_reports_target ON reports(target_type, target_id, status)`);
 
+  // The owner's answer under a review, one per review
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS review_responses (
+      id uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+      review_id uuid NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+      restaurant_id uuid NOT NULL REFERENCES restaurants(id) ON DELETE CASCADE,
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      response text NOT NULL,
+      created_at timestamp DEFAULT CURRENT_TIMESTAMP,
+      updated_at timestamp DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_review_responses_review ON review_responses(review_id)`);
+
   await ensureSearch(db);
 }
 

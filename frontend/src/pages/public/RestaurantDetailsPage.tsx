@@ -11,13 +11,13 @@ import ShareButton from '../../components/restaurants/ShareButton';
 import PhotoGallery from '../../components/restaurants/PhotoGallery';
 import PhotoUpload, { PHOTO_INPUT_ID } from '../../components/restaurants/PhotoUpload';
 import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
-import ReviewReport from '../../components/restaurants/ReviewReport';
+import ReviewCard from '../../components/restaurants/ReviewCard';
 import { apiClient } from '../../api/client';
 import { authApi } from '../../api/auth';
 import MenuDisplay from '../../components/menu/MenuDisplay';
 import { telNumber, whatsappNumber } from '../../utils/phone';
 import { actionErrorKey } from '../../utils/actionErrors';
-import { dateLocale, localName, restaurantName, weekdayName, wilayaName, isStandardDescription } from '../../utils/localize';
+import { localName, restaurantName, weekdayName, wilayaName, isStandardDescription } from '../../utils/localize';
 
 const REPORT_REASONS = [
   'CLOSED',
@@ -593,25 +593,13 @@ export default function RestaurantDetailsPage() {
         ) : (
           <div className="space-y-4">
             {reviews.map((review: any) => (
-              <div key={review.id} className="border-b pb-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="font-semibold">
-                      {review.reviewer_first_name} {review.reviewer_last_name}
-                    </span>
-                    <span className="text-yellow-500 ms-2">
-                      ⭐ {parseFloat(review.overall_rating || '0').toFixed(1)}
-                    </span>
-                  </div>
-                  <span className="text-sm text-gray-500">
-                    {new Date(review.created_at).toLocaleDateString(dateLocale(i18n.language))}
-                  </span>
-                </div>
-                {review.comment && (
-                  <p className="mt-2 text-gray-700">{review.comment}</p>
-                )}
-                <ReviewReport reviewId={review.id} returnTo={restaurantPath(restaurant.id)} />
-              </div>
+              <ReviewCard
+                key={review.id}
+                review={review}
+                restaurantId={id!}
+                ownerId={restaurant.owner_id}
+                returnTo={restaurantPath(restaurant.id)}
+              />
             ))}
           </div>
         )}
