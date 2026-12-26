@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../../utils/usePageMeta';
-import { SITE_URL, restaurantPath, restaurantSeo } from '../../utils/seo';
+import { SITE_URL, restaurantPath, restaurantSeo, wilayaPath } from '../../utils/seo';
 import { restaurantsApi } from '../../api/restaurants';
 import { useAuthStore } from '../../stores/authStore';
 import OpenBadge from '../../components/restaurants/OpenBadge';
@@ -250,7 +250,17 @@ export default function RestaurantDetailsPage() {
           <div>
             <h1 className="text-3xl font-bold">{restaurantName(restaurant, i18n.language)}</h1>
             <p className="text-gray-500 mt-1">
-              {wilayaName(restaurant, i18n.language)}
+              {restaurant.wilaya_id && restaurant.wilaya_name ? (
+                <Link
+                  to={wilayaPath({ id: restaurant.wilaya_id, name_fr: restaurant.wilaya_name })}
+                  title={t('seo.wilayaHeading', { wilaya: wilayaName(restaurant, i18n.language) })}
+                  className="text-orange-700 hover:underline"
+                >
+                  {wilayaName(restaurant, i18n.language)}
+                </Link>
+              ) : (
+                wilayaName(restaurant, i18n.language)
+              )}
               {restaurant.address ? ` • ${restaurant.address}` : ` • ${t('details.addressUnknown')}`}
             </p>
           </div>

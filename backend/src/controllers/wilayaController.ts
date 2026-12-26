@@ -8,9 +8,11 @@ export class WilayaController {
   async getWilayas(req: Request, res: Response, next: NextFunction) {
     try {
       const wilayas = await AppDataSource.query(
-        `SELECT id, code, name_fr, name_ar, name_en, latitude, longitude
-         FROM wilayas
-         ORDER BY id ASC`
+        `SELECT w.id, w.code, w.name_fr, w.name_ar, w.name_en, w.latitude, w.longitude,
+           (SELECT COUNT(*)::int FROM restaurants r
+            WHERE r.wilaya_id = w.id AND r.status = 'ACTIVE' AND r.deleted_at IS NULL) AS restaurant_count
+         FROM wilayas w
+         ORDER BY w.id ASC`
       );
 
       res.json({

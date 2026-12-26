@@ -51,6 +51,24 @@ describe('Restaurants API', () => {
     });
   });
 
+  describe('GET /api/wilayas', () => {
+    it('gives each wilaya the number of restaurants that visitors can see', async () => {
+      const response = await request(app).get('/api/wilayas').expect(200);
+      expect(response.body.data.length).toBeGreaterThanOrEqual(48);
+      for (const wilaya of response.body.data) {
+        expect(Number.isInteger(wilaya.restaurant_count)).toBe(true);
+        expect(Number(wilaya.code)).toBe(wilaya.id);
+      }
+    });
+
+    it('tells the wilaya of each restaurant in the list', async () => {
+      const response = await request(app).get('/api/restaurants?limit=5').expect(200);
+      for (const restaurant of response.body.data) {
+        expect('wilaya_id' in restaurant).toBe(true);
+      }
+    });
+  });
+
   describe('GET /api/restaurants/nearby', () => {
     it('should return nearby restaurants', async () => {
       const response = await request(app)

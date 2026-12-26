@@ -59,7 +59,7 @@ export class RestaurantRepository {
       SELECT DISTINCT 
         r.id, r.name, r.name_ar, r.name_fr, r.slug, r.description, r.phone, r.address,
         r.latitude, r.longitude, r.price_level, r.status, r.verified, r.verification_status,
-        r.created_at,
+        r.created_at, r.wilaya_id,
         w.name_fr as wilaya_name, w.name_ar as wilaya_name_ar,
         COALESCE(AVG(rev.overall_rating), 0) as avg_rating,
         -- DISTINCT: the category/cuisine joins below repeat each review row

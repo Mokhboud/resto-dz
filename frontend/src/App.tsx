@@ -54,6 +54,7 @@ function App() {
             <Route path="restaurants/:id/menu" element={<RequireAuth><EditMenuPage /></RequireAuth>} />
             <Route path="restaurants/:id/hours" element={<RequireAuth><OpeningHoursPage /></RequireAuth>} />
             <Route path="restaurants/:id" element={<RestaurantDetailsPage />} />
+            <Route path="wilaya/:slug" element={<RestaurantsPage />} />
             <Route path="ranking" element={<RankingPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />

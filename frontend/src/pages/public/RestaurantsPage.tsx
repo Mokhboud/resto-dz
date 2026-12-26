@@ -1,22 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../../utils/usePageMeta';
 import { restaurantsApi } from '../../api/restaurants';
 import { localName } from '../../utils/localize';
+import { wilayaFromSlug, wilayaPath } from '../../utils/seo';
 import RestaurantMap from '../../components/map/RestaurantMap';
 import { useAuthStore } from '../../stores/authStore';
 import RestaurantCard from '../../components/restaurants/RestaurantCard';
 
 export default function RestaurantsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  // On /wilaya/31-oran/ the wilaya comes from the address
+  const { slug } = useParams();
   const { t, i18n } = useTranslation();
-  usePageMeta(t('seo.listTitle'), t('seo.homeText'), '/restaurants');
   const { isAuthenticated } = useAuthStore();
   
   const search = searchParams.get('search') || '';
-  const wilayaId = searchParams.get('wilaya_id') || '';
+  const wilayaId = wilayaFromSlug(slug) || searchParams.get('wilaya_id') || '';
   const categoryId = searchParams.get('category_id') || '';
   const page = Number(searchParams.get('page') || '1');
   const nearbyMode = searchParams.get('nearby') === 'true';
@@ -67,6 +70,17 @@ export default function RestaurantsPage() {
   const categories = categoriesData?.data || [];
   const loading = nearbyMode ? nearbyLoading : isLoading;
 
+  // A page for each wilaya, so that "restaurant Oran" finds it on Google
+  const wilaya = slug ? wilayas.find((w: any) => String(w.id) === wilayaId) : undefined;
+  const wilayaLabel = wilaya ? localName(wilaya, i18n.language) : '';
+  const wilayaCount = String(pagination?.total ?? wilaya?.restaurant_count ?? '');
+  usePageMeta(
+    slug ? (wilaya ? t('seo.wilayaTitle', { wilaya: wilayaLabel, count: wilayaCount }) : '') : t('seo.listTitle'),
+    slug ? t('seo.wilayaText', { wilaya: wilayaLabel, count: wilayaCount }) : t('seo.homeText'),
+    wilaya ? wilayaPath(wilaya) : '/restaurants',
+    !!wilaya && wilaya.restaurant_count === 0
+  );
+
   const updateFilters = (
     newSearch?: string,
     newWilayaId?: string,
@@ -83,7 +97,15 @@ export default function RestaurantsPage() {
     if (finalCategoryId) params.set('category_id', finalCategoryId);
     params.set('page', '1');
 
-    setSearchParams(params, { replace: true });
+    // Only a wilaya chosen: its own page. On a wilaya page, other filters lead back to the list.
+    const chosen = wilayas.find((w: any) => String(w.id) === finalWilayaId);
+    if (chosen && !finalSearch.trim() && !finalCategoryId) {
+      navigate(wilayaPath(chosen));
+    } else if (slug) {
+      navigate(`/restaurants?${params}`);
+    } else {
+      setSearchParams(params, { replace: true });
+    }
   };
 
   const changePage = (newPage: number) => {
@@ -97,7 +119,11 @@ export default function RestaurantsPage() {
       {/* Header with Map/List toggle */}
       <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
         <h1 className="text-3xl font-bold">
-          {nearbyMode ? `📍 ${t('list.nearYou')}` : `🍽️ ${t('nav.restaurants')}`}
+          {nearbyMode
+            ? `📍 ${t('list.nearYou')}`
+            : wilaya
+              ? `🍽️ ${t('seo.wilayaHeading', { wilaya: wilayaLabel })}`
+              : `🍽️ ${t('nav.restaurants')}`}
         </h1>
         <div className="flex gap-2">
           {isAuthenticated && (
@@ -128,9 +154,9 @@ export default function RestaurantsPage() {
         <div className="mb-8">
           <RestaurantMap
             restaurants={restaurants}
-            centerLat={nearbyMode ? nearbyLat : 36.7538}
-            centerLng={nearbyMode ? nearbyLng : 3.0588}
-            zoom={nearbyMode ? 13 : 6}
+            centerLat={nearbyMode ? nearbyLat : wilaya ? Number(wilaya.latitude) : 36.7538}
+            centerLng={nearbyMode ? nearbyLng : wilaya ? Number(wilaya.longitude) : 3.0588}
+            zoom={nearbyMode ? 13 : wilaya ? 10 : 6}
             height="500px"
           />
         </div>
@@ -219,7 +245,7 @@ export default function RestaurantsPage() {
                 </span>
               )}
               <button
-                onClick={() => { setSearchInput(''); setSearchParams({}, { replace: true }); }}
+                onClick={() => { setSearchInput(''); if (slug) navigate('/restaurants'); else setSearchParams({}, { replace: true }); }}
                 className="text-xs text-gray-500 hover:text-red-500 ms-2"
               >
                 {t('list.clearAll')}
