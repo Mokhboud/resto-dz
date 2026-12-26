@@ -257,22 +257,63 @@ export default function AdminVerificationPage() {
 
   const renderReport = (report: any) => {
     const isDone = ['RESOLVED', 'DISMISSED'].includes(report.status);
+    const suggestion = report.suggestion || {};
+    const hasValue = !!(suggestion.phone || suggestion.address || suggestion.latitude !== undefined);
+    const canHide = !hasValue && ['CLOSED', 'NOT_EXISTS', 'DUPLICATE'].includes(report.reason) && report.restaurant_status === 'ACTIVE';
+    const mapLink = (lat: any, lng: any) => (
+      <a href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline" dir="ltr">
+        {Number(lat).toFixed(5)}, {Number(lng).toFixed(5)}
+      </a>
+    );
+    const row = (label: string, now: ReactNode, proposed: ReactNode) => (
+      <div className="grid grid-cols-[auto_1fr] gap-x-3 text-sm mt-1">
+        <span className="text-gray-500">{label}</span>
+        <span>
+          <span className="line-through text-gray-400 me-2"><bdi>{now || '-'}</bdi></span>
+          <span className="font-semibold text-green-700"><bdi>{proposed}</bdi></span>
+        </span>
+      </div>
+    );
     return (
       <Card
         key={report.id}
         actions={
           <>
             {report.restaurant_id && viewLink(report.restaurant_id)}
-            {!isDone && (
+            {!isDone && hasValue && (
               <button
                 type="button"
                 className={GREEN}
                 disabled={pending}
                 onClick={() =>
+                  run({ method: 'put', url: `/admin/restaurant-reports/${report.id}/apply`, confirm: t('admin.confirmApply') })
+                }
+              >
+                ✅ {t('admin.applyCorrection')}
+              </button>
+            )}
+            {!isDone && canHide && (
+              <button
+                type="button"
+                className={RED}
+                disabled={pending}
+                onClick={() =>
+                  run({ method: 'put', url: `/admin/restaurant-reports/${report.id}/apply`, confirm: t('admin.confirmHideRestaurant') })
+                }
+              >
+                🙈 {t('admin.hideRestaurant')}
+              </button>
+            )}
+            {!isDone && (
+              <button
+                type="button"
+                className={hasValue || canHide ? GRAY : GREEN}
+                disabled={pending}
+                onClick={() =>
                   run({ method: 'put', url: `/admin/reports/${report.id}/status`, data: { status: 'RESOLVED' } })
                 }
               >
-                ✅ {t('admin.markDone')}
+                {hasValue || canHide ? t('admin.keepAsIs') : `✅ ${t('admin.markDone')}`}
               </button>
             )}
           </>
@@ -286,6 +327,14 @@ export default function AdminVerificationPage() {
           <span className="text-xs text-gray-500">{date(report.created_at)}</span>
         </div>
         <h3 className="font-bold mt-2"><bdi>{report.restaurant_name || '-'}</bdi></h3>
+        {suggestion.phone && row(t('admin.fieldPhone'), report.current_phone, suggestion.phone)}
+        {suggestion.address && row(t('admin.fieldAddress'), report.current_address, suggestion.address)}
+        {suggestion.latitude !== undefined &&
+          row(
+            t('admin.fieldPlace'),
+            report.current_latitude ? mapLink(report.current_latitude, report.current_longitude) : null,
+            mapLink(suggestion.latitude, suggestion.longitude)
+          )}
         {report.description && <p className="text-sm text-gray-600 mt-1" dir="auto">{report.description}</p>}
         {report.reporter_email && (
           <p className="text-xs text-gray-400 mt-1">{t('admin.sentBy')} <bdi>{report.reporter_email}</bdi></p>

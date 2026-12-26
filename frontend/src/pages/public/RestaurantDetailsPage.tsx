@@ -12,22 +12,13 @@ import PhotoGallery from '../../components/restaurants/PhotoGallery';
 import PhotoUpload, { PHOTO_INPUT_ID } from '../../components/restaurants/PhotoUpload';
 import RestaurantPicture from '../../components/restaurants/RestaurantPicture';
 import ReviewCard from '../../components/restaurants/ReviewCard';
+import RestaurantReport from '../../components/restaurants/RestaurantReport';
 import { apiClient } from '../../api/client';
 import { authApi } from '../../api/auth';
 import MenuDisplay from '../../components/menu/MenuDisplay';
 import { telNumber, whatsappNumber } from '../../utils/phone';
 import { actionErrorKey } from '../../utils/actionErrors';
 import { localName, restaurantName, weekdayName, wilayaName, isStandardDescription } from '../../utils/localize';
-
-const REPORT_REASONS = [
-  'CLOSED',
-  'NOT_EXISTS',
-  'WRONG_ADDRESS',
-  'WRONG_PHONE',
-  'WRONG_INFO',
-  'DUPLICATE',
-  'OTHER',
-];
 
 const PHOTOS_ID = 'photos';
 const actionClass = 'inline-block px-4 py-2 rounded-md text-sm transition';
@@ -59,25 +50,6 @@ export default function RestaurantDetailsPage() {
   const [claimError, setClaimError] = useState('');
   const [claimSuccess, setClaimSuccess] = useState(false);
 
-  const [showReportForm, setShowReportForm] = useState(false);
-  const [reportReason, setReportReason] = useState('WRONG_INFO');
-  const [reportNotes, setReportNotes] = useState('');
-  const [reportSuccess, setReportSuccess] = useState(false);
-
-  const reportMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiClient.post(`/restaurants/${id}/report`, data);
-      return response.data;
-    },
-    onSuccess: () => {
-      setReportSuccess(true);
-      setShowReportForm(false);
-      setReportNotes('');
-    },
-    onError: (err: any) => {
-      alert(t(actionErrorKey(err)));
-    },
-  });
 
   const claimMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -209,7 +181,8 @@ export default function RestaurantDetailsPage() {
   // only show the ones from the map import or from the owner
   const infoIsReliable = !!restaurant.imported_at || !!restaurant.owner_id;
   const openingHours = infoIsReliable ? (restaurant.opening_hours ?? []) : [];
-  const phone = infoIsReliable ? restaurant.phone : null;
+  // A number confirmed by staff from a visitor's correction is shown too
+  const phone = infoIsReliable || restaurant.phone_checked_at ? restaurant.phone : null;
   const whatsapp = phone ? whatsappNumber(phone) : null;
   const website =
     infoIsReliable && /^https?:\/\//i.test(restaurant.website || '') ? restaurant.website : null;
@@ -615,62 +588,7 @@ export default function RestaurantDetailsPage() {
         )}
       </div>
 
-      {/* Report Section */}
-      <div className="bg-gray-50 border rounded-lg p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-semibold">⚠️ {t('report.title')}</h3>
-            <p className="text-xs text-gray-500 mt-1">
-              {t('report.intro')}
-            </p>
-          </div>
-          <button
-            onClick={() => setShowReportForm(!showReportForm)}
-            className="text-sm text-red-600 hover:text-red-700 underline whitespace-nowrap"
-          >
-            {t('report.button')}
-          </button>
-        </div>
-
-        {reportSuccess && (
-          <div className="bg-green-50 text-green-600 p-3 rounded-md mt-3 text-sm">{t('report.success')}</div>
-        )}
-
-        {showReportForm && (
-          <div className="mt-4 border-t pt-4 space-y-3">
-            <div>
-              <label className="block text-xs font-medium mb-1">{t('report.reason')}</label>
-              <select
-                value={reportReason}
-                onChange={(e) => setReportReason(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md text-sm"
-              >
-                {REPORT_REASONS.map((reason) => (
-                  <option key={reason} value={reason}>
-                    {t(`report.reasons.${reason}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <textarea
-              value={reportNotes}
-              onChange={(e) => setReportNotes(e.target.value)}
-              placeholder={t('report.details')}
-              rows={2}
-              className="w-full px-3 py-2 border rounded-md text-sm"
-            />
-            <button
-              onClick={() => {
-                reportMutation.mutate({ reason: reportReason, description: reportNotes });
-              }}
-              disabled={reportMutation.isPending}
-              className="w-full px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50 text-sm"
-            >
-              {reportMutation.isPending ? t('auth.pleaseWait') : t('report.submit')}
-            </button>
-          </div>
-        )}
-      </div>
+      <RestaurantReport restaurantId={restaurant.id} />
     </div>
   );
 }

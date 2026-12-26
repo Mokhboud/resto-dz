@@ -103,6 +103,10 @@ async function applySchema(db: EntityManager): Promise<void> {
     )
   `);
   await db.query(`CREATE INDEX IF NOT EXISTS idx_reports_target ON reports(target_type, target_id, status)`);
+  // The right phone, address or place that a visitor gives with a report
+  await db.query(`ALTER TABLE reports ADD COLUMN IF NOT EXISTS suggestion jsonb`);
+  // Set when staff confirm a phone number, so it is shown even on records whose old details were not checked
+  await db.query(`ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS phone_checked_at timestamp`);
 
   // The owner's answer under a review, one per review
   await db.query(`
