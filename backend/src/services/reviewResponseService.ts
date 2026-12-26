@@ -1,113 +1,84 @@
 import { AppDataSource, queryRows } from '../config/database';
 import { AppError } from '../middleware/errorHandler';
-import { RestaurantRepository } from '../repositories/restaurantRepository';
+import { PUBLIC_REVIEWS } from '../repositories/publicReviews';
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STAFF = ['ADMIN', 'SUPER_ADMIN', 'MODERATOR'];
+
+/**
+ * The owner's public answer under a review: one per review.
+ * Visitors read it as "Reply from the owner", so only the restaurant's current owner
+ * writes it. Staff can only take a bad reply down.
+ */
 export class ReviewResponseService {
-  private restaurantRepository: RestaurantRepository;
+  async createResponse(userId: string, reviewId: string, responseText: string) {
+    if (!UUID.test(reviewId)) throw new AppError(404, 'Review not found', 'REVIEW_NOT_FOUND');
 
-  constructor() {
-    this.restaurantRepository = new RestaurantRepository();
-  }
-
-  /**
-   * Create a response to a review
-   */
-  async createResponse(userId: string, reviewId: string, responseText: string, userRoles: string[]) {
-    const isAdmin = userRoles.includes('ADMIN') || userRoles.includes('SUPER_ADMIN');
-
-    // Find the review
+    // Only reviews that visitors can see
     const reviews = await AppDataSource.query(
-      `SELECT * FROM reviews WHERE id = $1`,
+      `SELECT rev.id, rev.restaurant_id, r.owner_id
+       FROM ${PUBLIC_REVIEWS} rev
+       JOIN restaurants r ON r.id = rev.restaurant_id
+       WHERE rev.id = $1 AND r.deleted_at IS NULL AND r.status = 'ACTIVE'`,
       [reviewId]
     );
     const review = reviews[0];
+    if (!review) throw new AppError(404, 'Review not found', 'REVIEW_NOT_FOUND');
 
-    if (!review) {
-      throw new AppError(404, 'Review not found', 'REVIEW_NOT_FOUND');
+    if (review.owner_id !== userId) {
+      throw new AppError(403, 'You can only respond to reviews of your own restaurant', 'INSUFFICIENT_PERMISSIONS');
     }
 
-    // Check authorization
-    if (!isAdmin) {
-      const isOwner = await this.restaurantRepository.isOwner(review.restaurant_id, userId);
-      if (!isOwner) {
-        throw new AppError(403, 'You can only respond to reviews of your own restaurant', 'INSUFFICIENT_PERMISSIONS');
+    try {
+      const result = await AppDataSource.query(
+        `INSERT INTO review_responses (review_id, restaurant_id, user_id, response)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, review_id, restaurant_id, user_id, response, created_at, updated_at`,
+        [reviewId, review.restaurant_id, userId, responseText]
+      );
+      return result[0];
+    } catch (error: any) {
+      if (error.code === '23505') {
+        throw new AppError(409, 'This review already has a response', 'RESPONSE_ALREADY_EXISTS');
       }
+      throw error;
     }
-
-    // Check for existing response
-    const existing = await AppDataSource.query(
-      `SELECT id FROM review_responses WHERE review_id = $1`,
-      [reviewId]
-    );
-
-    if (existing.length > 0) {
-      throw new AppError(409, 'This review already has a response', 'RESPONSE_ALREADY_EXISTS');
-    }
-
-    // Create response
-    const result = await AppDataSource.query(
-      `INSERT INTO review_responses (review_id, restaurant_id, user_id, response)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, review_id, restaurant_id, user_id, response, created_at, updated_at`,
-      [reviewId, review.restaurant_id, userId, responseText]
-    );
-
-    return result[0];
   }
 
-  /**
-   * Update a response
-   */
-  async updateResponse(responseId: string, userId: string, responseText: string, userRoles: string[]) {
-    const isAdmin = userRoles.includes('ADMIN') || userRoles.includes('SUPER_ADMIN');
+  /** The reply, if the user wrote it and still owns the restaurant */
+  private async ownReply(responseId: string, userId: string) {
+    if (!UUID.test(responseId)) throw new AppError(404, 'Response not found', 'RESPONSE_NOT_FOUND');
 
-    const responses = await AppDataSource.query(
-      `SELECT * FROM review_responses WHERE id = $1`,
+    const rows = await AppDataSource.query(
+      `SELECT resp.id, resp.user_id, r.owner_id
+       FROM review_responses resp
+       JOIN restaurants r ON r.id = resp.restaurant_id
+       WHERE resp.id = $1`,
       [responseId]
     );
-    const response = responses[0];
+    const reply = rows[0];
+    if (!reply) throw new AppError(404, 'Response not found', 'RESPONSE_NOT_FOUND');
+    return { reply, mine: reply.user_id === userId && reply.owner_id === userId };
+  }
 
-    if (!response) {
-      throw new AppError(404, 'Response not found', 'RESPONSE_NOT_FOUND');
-    }
-
-    if (!isAdmin && response.user_id !== userId) {
-      throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
-    }
+  async updateResponse(responseId: string, userId: string, responseText: string) {
+    const { mine } = await this.ownReply(responseId, userId);
+    if (!mine) throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
 
     const result = await queryRows(AppDataSource,
       `UPDATE review_responses SET response = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING *`,
       [responseText, responseId]
     );
-
     return result[0];
   }
 
-  /**
-   * Delete a response
-   */
   async deleteResponse(responseId: string, userId: string, userRoles: string[]) {
-    const isAdmin = userRoles.includes('ADMIN') || userRoles.includes('SUPER_ADMIN');
-
-    const responses = await AppDataSource.query(
-      `SELECT * FROM review_responses WHERE id = $1`,
-      [responseId]
-    );
-    const response = responses[0];
-
-    if (!response) {
-      throw new AppError(404, 'Response not found', 'RESPONSE_NOT_FOUND');
-    }
-
-    if (!isAdmin && response.user_id !== userId) {
+    const { mine } = await this.ownReply(responseId, userId);
+    if (!mine && !userRoles.some((role) => STAFF.includes(role))) {
       throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
     }
 
-    await AppDataSource.query(
-      `DELETE FROM review_responses WHERE id = $1`,
-      [responseId]
-    );
-
+    await AppDataSource.query(`DELETE FROM review_responses WHERE id = $1`, [responseId]);
     return { id: responseId, deleted: true };
   }
 }

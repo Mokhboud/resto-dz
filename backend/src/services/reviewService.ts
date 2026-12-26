@@ -100,9 +100,11 @@ export class ReviewService {
         rev.food_rating, rev.service_rating, rev.cleanliness_rating, 
         rev.price_rating, rev.atmosphere_rating, rev.overall_rating,
         rev.comment, rev.verified_visit, rev.status, rev.created_at, rev.updated_at,
-        u.id as reviewer_id, u.first_name as reviewer_first_name, u.last_name as reviewer_last_name
+        u.id as reviewer_id, u.first_name as reviewer_first_name, u.last_name as reviewer_last_name,
+        resp.id as reply_id, resp.response as reply, resp.created_at as reply_at
       FROM ${PUBLIC_REVIEWS} rev
       JOIN users u ON u.id = rev.user_id
+      LEFT JOIN review_responses resp ON resp.review_id = rev.id
       WHERE rev.restaurant_id = $1
       ORDER BY rev.created_at DESC
       LIMIT $2 OFFSET $3`,
@@ -213,7 +215,17 @@ export class ReviewService {
     const isAdmin = userRoles.includes('ADMIN') || userRoles.includes('SUPER_ADMIN');
     const isOwner = review.user_id === userId;
 
-    if (!isAdmin && !isOwner) {
+    // The author takes back their own review for good, and can write a new one later.
+    // A review that staff hid stays hidden: deleting it would let the author post it again.
+    if (isOwner && !isAdmin) {
+      if (review.status !== 'PUBLISHED') {
+        throw new AppError(404, 'Review not found', 'REVIEW_NOT_FOUND');
+      }
+      await AppDataSource.query(`DELETE FROM reviews WHERE id = $1`, [reviewId]);
+      return { id: reviewId };
+    }
+
+    if (!isAdmin) {
       throw new AppError(403, 'Insufficient permissions', 'INSUFFICIENT_PERMISSIONS');
     }
 

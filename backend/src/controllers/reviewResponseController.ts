@@ -16,12 +16,11 @@ export class ReviewResponseController {
   async createResponse(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const schema = z.object({
-        response: z.string().min(1).max(2000),
+        response: z.string().trim().min(1).max(2000),
       });
 
       const validated = schema.parse(req.body);
       const userId = req.user?.userId;
-      const userRoles = req.user?.roles || [];
 
       if (!userId) {
         return res.status(401).json({
@@ -34,8 +33,7 @@ export class ReviewResponseController {
       const response = await this.reviewResponseService.createResponse(
         userId,
         req.params.id,
-        validated.response,
-        userRoles
+        validated.response
       );
 
       res.status(201).json({
@@ -62,12 +60,11 @@ export class ReviewResponseController {
   async updateResponse(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const schema = z.object({
-        response: z.string().min(1).max(2000),
+        response: z.string().trim().min(1).max(2000),
       });
 
       const validated = schema.parse(req.body);
       const userId = req.user?.userId;
-      const userRoles = req.user?.roles || [];
 
       if (!userId) {
         return res.status(401).json({
@@ -80,8 +77,7 @@ export class ReviewResponseController {
       const response = await this.reviewResponseService.updateResponse(
         req.params.id,
         userId,
-        validated.response,
-        userRoles
+        validated.response
       );
 
       res.json({
