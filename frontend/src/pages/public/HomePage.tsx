@@ -8,6 +8,7 @@ import RestaurantCard from '../../components/restaurants/RestaurantCard';
 import CategoryCard from '../../components/restaurants/CategoryCard';
 import { sortCategories } from '../../components/restaurants/stockPhotos';
 import { localName } from '../../utils/localize';
+import { wilayaPath } from '../../utils/seo';
 import { findPosition, type PositionProblem } from '../../utils/findPosition';
 
 /** The categories that have restaurants, the biggest first */
@@ -24,6 +25,7 @@ export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [locating, setLocating] = useState(false);
   const [positionProblem, setPositionProblem] = useState<PositionProblem | null>(null);
+  const [showAllWilayas, setShowAllWilayas] = useState(false);
   const { t, i18n } = useTranslation();
   usePageMeta(t('seo.homeTitle'), t('seo.homeText'), '/');
 
@@ -70,6 +72,10 @@ export default function HomePage() {
 
   const categories: any[] = categoriesData?.data || [];
   const wilayas = wilayasData?.data || [];
+  // Biggest first, without the empty ones (all of them in number order if the counts are missing)
+  const wilayaList = wilayas.some((w: any) => w.restaurant_count !== undefined)
+    ? wilayas.filter((w: any) => w.restaurant_count > 0).sort((a: any, b: any) => b.restaurant_count - a.restaurant_count)
+    : wilayas;
   const featured = (nothingRanked ? discoverData : rankingData)?.data || [];
 
   // Grey boxes keep the place, so that nothing jumps when the answer arrives
@@ -174,15 +180,25 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4">
           <h2 className="text-2xl font-bold mb-6">{t('home.byWilaya')}</h2>
           <div className="flex flex-wrap gap-2">
-            {wilayas.slice(0, 20).map((wilaya: any) => (
+            {wilayaList.slice(0, showAllWilayas ? undefined : 16).map((wilaya: any) => (
               <Link
                 key={wilaya.id}
-                to={`/restaurants?wilaya_id=${wilaya.id}`}
+                to={wilayaPath(wilaya)}
                 className="px-4 py-2 bg-gray-100 rounded-full text-sm hover:bg-orange-100 hover:text-orange-700 transition"
               >
                 {localName(wilaya, i18n.language)}
+                {wilaya.restaurant_count > 0 && <span className="text-gray-500 ms-1.5">{wilaya.restaurant_count}</span>}
               </Link>
             ))}
+            {!showAllWilayas && wilayaList.length > 16 && (
+              <button
+                type="button"
+                onClick={() => setShowAllWilayas(true)}
+                className="px-4 py-2 rounded-full text-sm text-orange-700 border border-orange-200 hover:bg-orange-50"
+              >
+                {t('home.allWilayas', { count: wilayaList.length })}
+              </button>
+            )}
           </div>
         </div>
       </div>

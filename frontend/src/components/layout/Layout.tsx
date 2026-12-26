@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react';
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import NotificationBell from '../notifications/NotificationBell';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -16,6 +16,13 @@ export default function Layout() {
   const { t } = useTranslation();
 
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // A new page starts at the top. Going back keeps where the visitor was, and #photos keeps its place.
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType !== 'POP' && !hash) window.scrollTo(0, 0);
+  }, [pathname]);
   const closeMenu = () => setMenuOpen(false);
 
   useEffect(() => {
