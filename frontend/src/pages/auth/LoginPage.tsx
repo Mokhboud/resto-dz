@@ -4,15 +4,14 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import apiClient from '../../api/client';
 import { authErrorKey } from './authErrors';
+import { returnPath } from '../../utils/returnPath';
 
 export default function LoginPage() {
   const { login, isLoading } = useAuthStore();
   const { t } = useTranslation();
   const location = useLocation();
-  // Set by RequireAuth: the page the user wanted before being sent to login.
-  // Only same-site paths are accepted, so this can't redirect elsewhere.
-  const from = (location.state as { from?: string } | null)?.from;
-  const redirectTo = from && from.startsWith('/') && !from.startsWith('//') ? from : '/';
+  // Set by RequireAuth: the page the user wanted before being sent to login
+  const redirectTo = returnPath(location.state);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -128,7 +127,7 @@ export default function LoginPage() {
 
       <p className="text-center mt-4 text-sm text-gray-600">
         {t('auth.noAccount')}{' '}
-        <Link to="/register" className="text-orange-600 hover:underline">
+        <Link to="/register" state={location.state} className="text-orange-600 hover:underline">
           {t('nav.register')}
         </Link>
       </p>
