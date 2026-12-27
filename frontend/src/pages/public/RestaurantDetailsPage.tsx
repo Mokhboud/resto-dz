@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '../../utils/usePageMeta';
@@ -142,6 +142,22 @@ export default function RestaurantDetailsPage() {
   }, [isLoaded]);
 
   const photosPath = `${restaurantPath(id!)}#${PHOTOS_ID}`;
+
+  // The QR code on the poster in the restaurant opens the review form: /restaurants/ID/?review=1
+  const [searchParams] = useSearchParams();
+  const wantsReview = searchParams.get('review') === '1';
+  const reviewPath = `${restaurantPath(id!)}?review=1`;
+  const openReviewForm = () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: reviewPath } });
+      return;
+    }
+    setShowReviewForm(true);
+    setTimeout(() => document.getElementById('review-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+  useEffect(() => {
+    if (wantsReview && isLoaded) openReviewForm();
+  }, [wantsReview, isLoaded]);
   const addFirstPhoto = () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: photosPath } });
@@ -358,15 +374,15 @@ export default function RestaurantDetailsPage() {
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-4 mt-4">
           <button
-            onClick={() => favoriteMutation.mutate()}
-            disabled={!isAuthenticated}
+            onClick={() =>
+              isAuthenticated ? favoriteMutation.mutate() : navigate('/login', { state: { from: restaurantPath(id!) } })
+            }
             className="px-4 py-2 bg-red-50 text-red-600 rounded-md hover:bg-red-100 disabled:opacity-50"
           >
             {t('restaurant.favorite')}
           </button>
           <button
-            onClick={() => setShowReviewForm(!showReviewForm)}
-            disabled={!isAuthenticated}
+            onClick={() => (showReviewForm ? setShowReviewForm(false) : openReviewForm())}
             className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:opacity-50"
           >
             {t('restaurant.writeReview')}
@@ -394,6 +410,14 @@ export default function RestaurantDetailsPage() {
             >
               🍽️ {t('menu.editButton')}
             </a>
+          )}
+          {isOwner && (
+            <Link
+              to={`${restaurantPath(id!)}poster`}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            >
+              🖨️ {t('poster.button')}
+            </Link>
           )}
         </div>
         </div>
@@ -513,7 +537,7 @@ export default function RestaurantDetailsPage() {
 
       {/* Review Form */}
       {showReviewForm && isAuthenticated && (
-        <div className="bg-white border rounded-lg p-6 mb-6">
+        <div id="review-form" className="bg-white border rounded-lg p-6 mb-6 scroll-mt-4">
           <h2 className="text-xl font-bold mb-4">{t('restaurant.writeReview')}</h2>
           {mustConfirmEmail && (
             <div role="alert" className="bg-orange-50 text-orange-800 p-4 rounded-md mb-4 text-sm">

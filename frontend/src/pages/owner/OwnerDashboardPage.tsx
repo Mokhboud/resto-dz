@@ -133,6 +133,12 @@ export default function OwnerDashboardPage() {
                 <Link to={`/restaurants/${restaurant.id}/menu`} className="hover:underline">
                   🍽️ {t('menu.editButton')}
                 </Link>
+                {/* The poster sends customers to the public page, so only for restaurants that are online */}
+                {restaurant.status === 'ACTIVE' && (
+                  <Link to={`/restaurants/${restaurant.id}/poster`} className="hover:underline font-semibold">
+                    🖨️ {t('poster.button')}
+                  </Link>
+                )}
               </div>
             </div>
           ))}

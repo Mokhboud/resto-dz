@@ -52,8 +52,8 @@ export default function Layout() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white shadow-sm border-b">
+    <div className="min-h-screen bg-gray-50 print:bg-white">
+      <header className="bg-white shadow-sm border-b print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <Link to="/" className="text-sm sm:text-xl leading-tight font-bold text-orange-600">
@@ -155,7 +155,7 @@ export default function Layout() {
       </header>
 
       {/* At least one screen high, so that the footer does not jump while a page loads */}
-      <main className="min-h-screen">
+      <main className="min-h-screen print:min-h-0">
         {/* Pages are lazy-loaded; keep the header and footer while one loads */}
         <Suspense fallback={<div className="text-center py-12">{t('common.loading')}</div>}>
           <Outlet />
@@ -163,11 +163,11 @@ export default function Layout() {
       </main>
 
       {/* Feedback section */}
-      <div className="max-w-3xl mx-auto px-4 py-8 mb-8">
+      <div className="max-w-3xl mx-auto px-4 py-8 mb-8 print:hidden">
         <FeedbackForm />
       </div>
 
-      <footer className="bg-white border-t">
+      <footer className="bg-white border-t print:hidden">
         <div className="max-w-7xl mx-auto px-4 py-8 text-center text-gray-500 text-sm">
           <InstallButton />
           {t('footer.text')}

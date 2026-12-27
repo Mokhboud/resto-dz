@@ -28,6 +28,7 @@ const EditRestaurantPage = lazy(() => import('./pages/restaurant/EditRestaurantP
 const OpeningHoursPage = lazy(() => import('./pages/restaurant/OpeningHoursPage'));
 
 const EditMenuPage = lazy(() => import('./pages/restaurant/EditMenuPage'));
+const PosterPage = lazy(() => import('./pages/restaurant/PosterPage'));
 
 const STAFF = ['ADMIN', 'SUPER_ADMIN', 'MODERATOR'];
 const ADMINS = ['ADMIN', 'SUPER_ADMIN'];
@@ -53,6 +54,7 @@ function App() {
             <Route path="restaurants/:id/edit" element={<RequireAuth><EditRestaurantPage /></RequireAuth>} />
             <Route path="restaurants/:id/menu" element={<RequireAuth><EditMenuPage /></RequireAuth>} />
             <Route path="restaurants/:id/hours" element={<RequireAuth><OpeningHoursPage /></RequireAuth>} />
+            <Route path="restaurants/:id/poster" element={<RequireAuth><PosterPage /></RequireAuth>} />
             <Route path="restaurants/:id" element={<RestaurantDetailsPage />} />
             <Route path="wilaya/:slug" element={<RestaurantsPage />} />
             <Route path="ranking" element={<RankingPage />} />
