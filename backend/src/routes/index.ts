@@ -83,6 +83,7 @@ router.put('/admin/restaurants/:id/reject', authenticate, authorize('ADMIN', 'SU
 // Restaurant report routes
 router.post('/restaurants/:id/report', writeRateLimiter, restaurantReportController.submitReport.bind(restaurantReportController));
 router.get('/admin/restaurant-reports', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), restaurantReportController.getReports.bind(restaurantReportController));
+router.put('/admin/restaurant-reports/:id/apply', authenticate, authorize('ADMIN', 'SUPER_ADMIN', 'MODERATOR'), restaurantReportController.applyReport.bind(restaurantReportController));
 
 // Menu routes
 router.get('/restaurants/:id/menu', menuController.getMenu.bind(menuController));

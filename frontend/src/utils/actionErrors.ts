@@ -15,6 +15,8 @@ const KEYS: Record<string, string> = {
   DUPLICATE_REPORT: 'errors.duplicateReport',
   CANNOT_REPORT_OWN_REVIEW: 'errors.ownReviewReport',
   REVIEW_NOT_FOUND: 'errors.reviewNotFound',
+  NOTHING_TO_APPLY: 'errors.nothingToApply',
+  REPORT_ALREADY_HANDLED: 'errors.reportHandled',
   RESPONSE_ALREADY_EXISTS: 'errors.replyExists',
   RESPONSE_NOT_FOUND: 'errors.reviewNotFound',
 };
